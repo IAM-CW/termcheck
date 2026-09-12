@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "termcheck"
-version = "0.1.0"
+version = "0.2.0"
 description = "Scan .md, .txt, and .docx files for banned terms and their approved replacements."
 readme = "README.md"
 requires-python = ">=3.9"

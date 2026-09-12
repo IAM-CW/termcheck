@@ -73,7 +73,11 @@ def iter_files(root: Path, settings: Settings) -> Iterator[Path]:
             relative = path.relative_to(root)
         except ValueError:  # pragma: no cover - rglob always yields children
             relative = path
-        if any(part in settings.exclude_dirs for part in relative.parts[:-1]):
+        if any(
+            fnmatch.fnmatch(part, pattern)
+            for part in relative.parts[:-1]
+            for pattern in settings.exclude_dirs
+        ):
             continue
         if path.name.startswith("~$"):  # Word lock files
             continue

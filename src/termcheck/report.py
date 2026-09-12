@@ -1,9 +1,10 @@
-"""Output formats: human-readable text, JSON, and GitHub Actions annotations."""
+"""Output formats: text, markdown, JSON, and GitHub Actions annotations."""
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -46,10 +47,37 @@ def _display_path(path: Path, root: Path) -> str:
         return str(path)
 
 
+def _is_docx(path: Path) -> bool:
+    return path.suffix.lower() == ".docx"
+
+
 def _location(violation: Violation) -> str:
-    if violation.path.suffix.lower() == ".docx":
+    if _is_docx(violation.path):
         return f"paragraph {violation.line}"
     return f"line {violation.line}"
+
+
+def _group_by_file(violations: Sequence[Violation]) -> dict[Path, list[Violation]]:
+    """Violations keyed by file, in the order the files were scanned."""
+    grouped: dict[Path, list[Violation]] = {}
+    for violation in violations:
+        grouped.setdefault(violation.path, []).append(violation)
+    for found in grouped.values():
+        found.sort(key=lambda v: (v.line, v.column))
+    return grouped
+
+
+def _summary_line(violations: Sequence[Violation], files_scanned: int, grouped: int) -> str:
+    files = "file" if files_scanned == 1 else "files"
+    if not violations:
+        return f"No banned terms found in {files_scanned} {files} scanned."
+    count = len(violations)
+    label = "violation" if count == 1 else "violations"
+    return f"{count} {label} in {grouped} of {files_scanned} {files} scanned."
+
+
+def _fixed_line(fixed: int) -> str:
+    return f"Fixed {fixed} {'violation' if fixed == 1 else 'violations'}."
 
 
 def render_text(
@@ -61,14 +89,12 @@ def render_text(
     stream,
 ) -> None:
     style = _Style(_use_color(stream))
-    by_file: dict[Path, list[Violation]] = {}
-    for violation in violations:
-        by_file.setdefault(violation.path, []).append(violation)
+    by_file = _group_by_file(violations)
 
     for path, found in by_file.items():
         print(style.bold(_display_path(path, root)), file=stream)
         width = max(len(_location(v)) for v in found)
-        for violation in sorted(found, key=lambda v: (v.line, v.column)):
+        for violation in found:
             location = _location(violation).ljust(width)
             print(
                 f"  {style.dim(location)}  {style.red(violation.found)}"
@@ -82,18 +108,10 @@ def render_text(
     for error in errors:
         print(style.red(f"error: {error.message}"), file=stream)
 
-    files = "file" if files_scanned == 1 else "files"
     if fixed:
-        print(f"Fixed {fixed} {'violation' if fixed == 1 else 'violations'}.", file=stream)
-    if violations:
-        count = len(violations)
-        label = "violation" if count == 1 else "violations"
-        print(
-            f"{count} {label} in {len(by_file)} of {files_scanned} {files} scanned.",
-            file=stream,
-        )
-    elif not fixed:
-        print(f"No banned terms found in {files_scanned} {files} scanned.", file=stream)
+        print(_fixed_line(fixed), file=stream)
+    if violations or not fixed:
+        print(_summary_line(violations, files_scanned, len(by_file)), file=stream)
 
 
 def render_json(
@@ -113,7 +131,7 @@ def render_json(
                 "file": _display_path(v.path, root),
                 "line": v.line,
                 "column": v.column,
-                "unit": "paragraph" if v.path.suffix.lower() == ".docx" else "line",
+                "unit": "paragraph" if _is_docx(v.path) else "line",
                 "found": v.found,
                 "term": v.term.term,
                 "replacement": v.replacement,
@@ -142,7 +160,7 @@ def render_github(
         message = f'banned term "{violation.found}": {violation.advice}'
         if violation.term.replacement and violation.term.note:
             message += f" ({violation.term.note})"
-        if violation.path.suffix.lower() == ".docx":
+        if _is_docx(violation.path):
             print(f"::error file={file}::paragraph {violation.line}: {message}", file=stream)
         else:
             print(
@@ -153,7 +171,74 @@ def render_github(
         print(f"::error file={error.path}::{error.message}", file=stream)
 
 
-RENDERERS = {"text": render_text, "json": render_json, "github": render_github}
+def _cell(text: str) -> str:
+    """Escape a value so it cannot break out of a markdown table cell."""
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ").strip()
+
+
+def _code(text: str) -> str:
+    """Wrap a term in backticks, using a longer fence when it contains backticks."""
+    if not text:
+        return ""
+    runs = re.findall(r"`+", text)
+    fence = "`" * (max((len(run) for run in runs), default=0) + 1)
+    padding = " " if text.startswith("`") or text.endswith("`") else ""
+    # A backslash is literal inside a code span, so only the pipe needs escaping.
+    inner = text.replace("|", "\\|").replace("\n", " ")
+    return f"{fence}{padding}{inner}{padding}{fence}"
+
+
+def render_markdown(
+    violations: Sequence[Violation],
+    errors: Sequence[FileError],
+    root: Path,
+    files_scanned: int,
+    fixed: int,
+    stream,
+) -> None:
+    """A markdown report: one counts table, then a table of violations per file."""
+    by_file = _group_by_file(violations)
+    write = stream.write
+
+    write("## termcheck\n\n")
+    if fixed:
+        write(f"{_fixed_line(fixed)}\n\n")
+    write(f"{_summary_line(violations, files_scanned, len(by_file))}\n")
+
+    if by_file:
+        write("\n| File | Violations |\n| --- | ---: |\n")
+        for path, found in by_file.items():
+            write(f"| `{_cell(_display_path(path, root))}` | {len(found)} |\n")
+
+    for path, found in by_file.items():
+        unit = "Paragraph" if _is_docx(path) else "Line"
+        with_notes = any(v.term.note for v in found)
+        write(f"\n### {_cell(_display_path(path, root))}\n\n")
+        header = f"| {unit} | Found | Use instead |"
+        divider = "| ---: | --- | --- |"
+        if with_notes:
+            header += " Note |"
+            divider += " --- |"
+        write(f"{header}\n{divider}\n")
+        for violation in found:
+            replacement = _code(violation.replacement) or "_no replacement_"
+            row = f"| {violation.line} | {_code(violation.found)} | {replacement} |"
+            if with_notes:
+                row += f" {_cell(violation.term.note)} |"
+            write(f"{row}\n")
+
+    if errors:
+        write("\n### Files that could not be read\n\n")
+        for error in errors:
+            write(f"- `{_cell(str(error.path))}`: {_cell(error.message)}\n")
+
+
+RENDERERS = {
+    "text": render_text,
+    "markdown": render_markdown,
+    "json": render_json,
+    "github": render_github,
+}
 
 
 def render(

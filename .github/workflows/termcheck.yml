@@ -1,0 +1,32 @@
+name: termcheck
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terminology:
+    name: Check terminology
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install termcheck
+        run: pip install .
+
+      # --format github annotates the changed lines in the pull request diff.
+      # --summary writes the same results as a markdown table to the job summary.
+      # README.md is excluded because it quotes the banned terms as examples.
+      - name: Check terminology
+        run: >
+          termcheck
+          --format github
+          --summary "$GITHUB_STEP_SUMMARY"
+          --exclude README.md
+          .

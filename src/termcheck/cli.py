@@ -71,9 +71,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-f",
         "--format",
-        choices=("text", "json", "github"),
+        choices=("text", "markdown", "json", "github"),
         default="text",
         help="output format (default: text)",
+    )
+    parser.add_argument(
+        "-s",
+        "--summary",
+        type=Path,
+        metavar="PATH",
+        help=(
+            "append a markdown report to this file, whatever --format is set to; "
+            'point it at "$GITHUB_STEP_SUMMARY" inside a GitHub Actions job'
+        ),
     )
     parser.add_argument(
         "-e",
@@ -117,6 +127,26 @@ def _settings_from_args(base: Settings, args: argparse.Namespace) -> Settings:
         exclude_dirs=base.exclude_dirs,
         skip_code_blocks=False if args.include_code else base.skip_code_blocks,
     )
+
+
+def write_summary(
+    path: Path,
+    violations: list,
+    errors: list[FileError],
+    root: Path,
+    files_scanned: int,
+    fixed: int,
+) -> None:
+    """Append a markdown report to path, leaving anything already there intact."""
+    existing = ""
+    if path.exists():
+        existing = path.read_text(encoding="utf-8", errors="replace")
+    with open(path, "a", encoding="utf-8") as handle:
+        if existing and not existing.endswith("\n"):
+            handle.write("\n")
+        if existing.strip():
+            handle.write("\n")
+        render("markdown", violations, errors, root, files_scanned, fixed, handle)
 
 
 def _silence_broken_pipe() -> None:
@@ -168,6 +198,13 @@ def main(argv: list[str] | None = None) -> int:
         violations.extend(found)
         if error is not None:
             errors.append(error)
+
+    if args.summary is not None:
+        try:
+            write_summary(args.summary, violations, errors, root, files_scanned, fixed)
+        except OSError as exc:
+            print(f"termcheck: cannot write {args.summary}: {exc}", file=sys.stderr)
+            return EXIT_ERROR
 
     if not args.quiet:
         try:

@@ -168,3 +168,24 @@ def test_unreadable_file_is_an_error_not_a_crash(tmp_path, terms_file):
     violations, error = scan_file(bad, loaded.terms, loaded.settings)
     assert violations == []
     assert "not a readable .docx" in error.message
+
+
+def test_build_output_folders_are_skipped(tmp_path, terms_file):
+    loaded = _terms(terms_file)
+    for folder in ("src/pkg.egg-info", ".pytest_cache", "node_modules/pkg", "build"):
+        (tmp_path / folder).mkdir(parents=True)
+        (tmp_path / folder / "notes.txt").write_text("utilize\n")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "keep.md").write_text("utilize\n")
+    assert [p.name for p in iter_files(tmp_path, loaded.settings)] == ["keep.md"]
+
+
+def test_exclude_dirs_accepts_globs(tmp_path, terms_file):
+    loaded = _terms(
+        terms_file, "settings:\n  exclude_dirs: ['draft-*']\nterms:\n  utilize: use\n"
+    )
+    (tmp_path / "draft-v2").mkdir()
+    (tmp_path / "draft-v2" / "a.md").write_text("utilize\n")
+    (tmp_path / "final").mkdir()
+    (tmp_path / "final" / "b.md").write_text("utilize\n")
+    assert [p.name for p in iter_files(tmp_path, loaded.settings)] == ["b.md"]

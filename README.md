@@ -60,7 +60,8 @@ file anywhere else.
 | --- | --- |
 | `--fix` | Rewrite `.md` and `.txt` files with the approved replacements |
 | `-t`, `--terms PATH` | Use this terms file instead of searching for one |
-| `-f`, `--format text\|json\|github` | Output format, default `text` |
+| `-f`, `--format text\|markdown\|json\|github` | Output format, default `text` |
+| `-s`, `--summary PATH` | Append a markdown report to this file, whatever `--format` is set to |
 | `-e`, `--ext EXT` | Only scan this extension. Repeatable |
 | `-x`, `--exclude GLOB` | Skip paths matching this glob. Repeatable |
 | `--include-code` | Also check code blocks and inline code in markdown |
@@ -169,7 +170,7 @@ settings:
 | --- | --- | --- |
 | `extensions` | `.md`, `.txt`, `.docx` | File types to scan |
 | `exclude` | none | Glob patterns, matched against the path relative to the scan root and against the bare filename |
-| `exclude_dirs` | `.git`, `node_modules`, `venv`, `__pycache__`, `dist`, `build`, and similar | Folder names skipped anywhere in the tree |
+| `exclude_dirs` | `.git`, `node_modules`, `venv`, `__pycache__`, `dist`, `build`, `.pytest_cache`, `*.egg-info`, and similar | Folder names skipped anywhere in the tree. Globs are allowed, so build output never shows up as violations |
 | `skip_code_blocks` | `true` | Ignore fenced blocks and `inline code` in markdown |
 
 ## What `--fix` changes
@@ -203,14 +204,69 @@ Locations in `.docx` output are paragraph numbers, counted from the start of the
 document and including paragraphs inside tables. Headers, footers, footnotes,
 and comments are not scanned.
 
+## Markdown reports
+
+`--format markdown` prints a report grouped by file: a table of counts, then one
+table per file listing every violation in it.
+
+```bash
+termcheck --format markdown docs/ > report.md
+```
+
+````markdown
+## termcheck
+
+10 violations in 3 of 3 files scanned.
+
+| File | Violations |
+| --- | ---: |
+| `guide.md` | 6 |
+| `notes.txt` | 1 |
+| `report.docx` | 3 |
+
+### guide.md
+
+| Line | Found | Use instead | Note |
+| ---: | --- | --- | --- |
+| 3 | `utilize` | `use` |  |
+| 3 | `in order to` | `to` |  |
+| 4 | `Github` | `GitHub` |  |
+| 4 | `e-mail` | `email` | One word, no hyphen. |
+
+### notes.txt
+
+| Line | Found | Use instead | Note |
+| ---: | --- | --- | --- |
+| 2 | `very` | _no replacement_ | Cut the intensifier or pick a stronger word. |
+````
+
+Word files get a `Paragraph` column instead of `Line`. The Note column appears
+only when a term in that file carries one. Terms with no approved replacement
+are marked `_no replacement_`, since `--fix` will not touch them.
+
+`--summary PATH` writes that same report to a file while `--format` keeps
+controlling what goes to the console, so one run can annotate a build log and
+file a report at once. It appends rather than overwrites, which is what
+`$GITHUB_STEP_SUMMARY` expects, and it still writes under `--quiet`.
+
+```bash
+termcheck --format github --summary "$GITHUB_STEP_SUMMARY" docs/
+```
+
 ## Running in CI
 
 ```yaml
-name: style
-on: [push, pull_request]
+name: termcheck
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  termcheck:
+  terminology:
+    name: Check terminology
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -218,12 +274,22 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install .
-      - run: termcheck --format github docs/
+      - name: Check terminology
+        run: >
+          termcheck
+          --format github
+          --summary "$GITHUB_STEP_SUMMARY"
+          docs/
 ```
 
-`--format github` prints GitHub Actions annotations, which attach each violation
-to its line in the pull request diff. Use `--format json` to feed the results
-into another tool:
+This repo ships that workflow at `.github/workflows/termcheck.yml`, where it
+runs on every pull request. A violation fails the job. Teams that want the check
+advisory for a while can add `continue-on-error: true` to the step.
+
+Each violation shows up twice: `--format github` prints annotations that attach
+to the line in the pull request diff, and `--summary` files the markdown report
+under the run's job summary. Use `--format json` to feed the results into
+another tool:
 
 ```json
 {
@@ -266,10 +332,12 @@ repos:
 src/termcheck/terms.py     reads terms.yml and compiles each term
 src/termcheck/scanner.py   walks folders, matches lines, applies fixes
 src/termcheck/docx.py      pulls paragraph text out of Word files
-src/termcheck/report.py    text, JSON, and GitHub Actions output
+src/termcheck/report.py    text, markdown, JSON, and GitHub Actions output
 src/termcheck/cli.py       argument parsing and exit codes
 terms.yml                  the example term list
+docs/                      prose the pull request check scans
 tests/                     pytest suite
+.github/workflows/         termcheck on every pull request, tests on every push
 ```
 
 ## License

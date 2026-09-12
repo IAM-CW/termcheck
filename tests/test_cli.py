@@ -192,3 +192,70 @@ def test_broken_pipe_does_not_traceback(project, capsys, monkeypatch):
     monkeypatch.setattr("termcheck.cli.sys.stdout", ClosedPipe())
     monkeypatch.setattr("termcheck.cli._silence_broken_pipe", lambda: None)
     assert main([str(project)]) == EXIT_VIOLATIONS
+
+
+def test_markdown_format_goes_to_stdout(project, capsys):
+    (project / "doc.md").write_text("We utilize it.\n")
+    code, out = run(["--format", "markdown", project], capsys)
+    assert code == EXIT_VIOLATIONS
+    assert out.out.startswith("## termcheck\n")
+    assert "| `doc.md` | 1 |" in out.out
+    assert "| 1 | `utilize` | `use` |" in out.out
+
+
+def test_summary_writes_a_markdown_file(project, capsys):
+    (project / "doc.md").write_text("We utilize it.\n")
+    summary = project / "summary.md"
+    code, _out = run(["--summary", summary, project], capsys)
+    assert code == EXIT_VIOLATIONS
+    assert "| `doc.md` | 1 |" in summary.read_text()
+
+
+def test_summary_is_independent_of_the_stdout_format(project, capsys):
+    (project / "doc.md").write_text("We utilize it.\n")
+    summary = project / "summary.md"
+    _code, out = run(["--format", "github", "--summary", summary, project], capsys)
+    assert out.out.startswith("::error ")
+    assert summary.read_text().startswith("## termcheck\n")
+
+
+def test_summary_is_written_even_when_quiet(project, capsys):
+    (project / "doc.md").write_text("We utilize it.\n")
+    summary = project / "summary.md"
+    _code, out = run(["--quiet", "--summary", summary, project], capsys)
+    assert out.out == ""
+    assert "utilize" in summary.read_text()
+
+
+def test_summary_appends_and_keeps_existing_content(project, capsys):
+    (project / "doc.md").write_text("We utilize it.\n")
+    summary = project / "summary.md"
+    summary.write_text("# Job summary so far")
+    run(["--summary", summary, project], capsys)
+    run(["--summary", summary, project], capsys)
+    text = summary.read_text()
+    assert text.startswith("# Job summary so far\n\n## termcheck")
+    assert text.count("## termcheck") == 2
+
+
+def test_summary_records_a_clean_run(project, capsys):
+    (project / "doc.md").write_text("All clear.\n")
+    summary = project / "summary.md"
+    code, _out = run(["--summary", summary, project], capsys)
+    assert code == EXIT_OK
+    assert "No banned terms found" in summary.read_text()
+
+
+def test_summary_after_fix_reports_what_changed(project, capsys):
+    (project / "doc.md").write_text("We utilize it.\n")
+    summary = project / "summary.md"
+    code, _out = run(["--fix", "--summary", summary, project], capsys)
+    assert code == EXIT_OK
+    assert "Fixed 1 violation." in summary.read_text()
+
+
+def test_unwritable_summary_exits_two(project, capsys):
+    (project / "doc.md").write_text("We utilize it.\n")
+    code, out = run(["--summary", project / "missing" / "s.md", project], capsys)
+    assert code == EXIT_ERROR
+    assert "cannot write" in out.err

@@ -21,6 +21,8 @@ VALID_MATCH_MODES = ("word", "substring", "regex")
 
 DEFAULT_EXTENSIONS = (".md", ".txt", ".docx")
 
+# Folder names skipped anywhere in the tree. Globs are allowed, so build output
+# such as src/pkg.egg-info never turns into a wall of false violations in CI.
 DEFAULT_EXCLUDE_DIRS = (
     ".git",
     ".hg",
@@ -30,9 +32,13 @@ DEFAULT_EXCLUDE_DIRS = (
     ".venv",
     "__pycache__",
     ".tox",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
     "dist",
     "build",
     "site-packages",
+    "*.egg-info",
 )
 
 
