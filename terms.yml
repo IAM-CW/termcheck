@@ -1,0 +1,43 @@
+# termcheck term list.
+# Left side: the banned term. Right side: what it should be instead.
+# See README.md for the full set of options.
+
+settings:
+  extensions: [.md, .txt, .docx]
+  exclude:
+    - "CHANGELOG.md"
+    - "vendor/**"
+  skip_code_blocks: true
+
+terms:
+  utilize: use
+  leverage: use
+  in order to: to
+  at this point in time: now
+  going forward: from now on
+  best in class: proven
+  cutting edge: current
+  synergy: shared work
+  touch base: talk
+  circle back: follow up
+
+  # An empty replacement means "flag it, a writer decides".
+  # --fix reports these and leaves the text alone.
+  click here:
+    replacement: ""
+    note: "Name the destination so the link reads on its own."
+
+  # Match the exact casing only.
+  Github:
+    replacement: GitHub
+    case_sensitive: true
+
+  # Catch a family of spellings with one entry.
+  '\be[- ]mail\b':
+    replacement: email
+    match: regex
+    note: "One word, no hyphen."
+
+  very:
+    replacement: ""
+    note: "Cut the intensifier or pick a stronger word."
