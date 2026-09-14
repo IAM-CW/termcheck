@@ -1,6 +1,7 @@
-# termcheck term list.
-# Left side: the banned term. Right side: what it should be instead.
-# See README.md for the full set of options.
+# The locked terminology standard for this repo.
+# Left side: the wording that is no longer approved.
+# Right side: the wording that replaced it.
+# README.md covers the full set of options.
 
 settings:
   extensions: [.md, .txt, .docx]
@@ -10,8 +11,32 @@ settings:
   skip_code_blocks: true
 
 terms:
+
+  # Product and compliance wording. These are the entries that justify
+  # running the check on every pull request, because getting them wrong
+  # in published material is a problem no rewrite fixes afterwards.
+  crypto: digital asset
+  coin: token
+  wallet: custody account
+
+  # An empty replacement reports the term and never rewrites it. Use it
+  # wherever the approved wording is not a drop-in and the sentence has
+  # to be rebuilt by a person.
+  guaranteed returns:
+    replacement: ""
+    note: "No wording that implies a guaranteed or predictable gain."
+
+  risk-free:
+    replacement: ""
+    note: "Say what the risk is rather than claiming there is none."
+
+  revenue share:
+    replacement: ""
+    note: "Superseded. Check the current distribution wording and rewrite the sentence."
+
+  # House style. Cheap to enforce, and it keeps the tone consistent
+  # across writers who have never met.
   utilize: use
-  leverage: use
   in order to: to
   at this point in time: now
   going forward: from now on
@@ -21,8 +46,6 @@ terms:
   touch base: talk
   circle back: follow up
 
-  # An empty replacement means "flag it, a writer decides".
-  # --fix reports these and leaves the text alone.
   click here:
     replacement: ""
     note: "Name the destination so the link reads on its own."
