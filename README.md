@@ -1,9 +1,12 @@
 # termcheck
 
-A command-line tool that scans `.md`, `.txt`, and `.docx` files for banned terms
-and tells you what to write instead. It reads one `terms.yml` file, prints every
-violation with its file, line, and approved replacement, and exits 1 when it
-finds anything, so it can gate a build.
+Three documents describing the same company named two different custody providers between them. Vesting terms that had been revised months earlier still appeared in their old form in material going to investors.
+
+Nobody caught either one, because catching them meant a single person reading every file and holding the approved wording in her head while she did it. That works until she is busy, and it leaves no record of what the approved wording was.
+
+termcheck moves the standard out of that person's head and into a file. You write each retired term next to the wording that replaced it, point the tool at a folder, and it reports every place the old wording survived, with the file and the line. It exits 1 when it finds anything, so a pull request that reintroduces a retired term fails before a reviewer has to notice it.
+
+It reads `.md`, `.txt`, and `.docx`, which covers most of what a documentation set is made of.
 
 ```
 $ termcheck docs/
