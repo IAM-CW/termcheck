@@ -27,7 +27,7 @@ termcheck is early. The tests pass and the pull request check runs, but it has b
 
 ## Install
 
-Requires Python 3.9 or later.
+Requires Python 3.10 or later.
 
 ```bash
 pip install .
