@@ -21,6 +21,10 @@ docs/report.docx
 4 violations in 2 of 7 files scanned.
 ```
 
+## Status
+
+termcheck is early. The tests pass and the pull request check runs, but it has been used on a small set of documents by one person, so the rough edges have not all been found yet. If you point it at a real documentation set and something breaks or the output reads oddly, open an issue. Contributions are welcome, especially term rules that need more than a straight swap.
+
 ## Install
 
 Requires Python 3.9 or later.
