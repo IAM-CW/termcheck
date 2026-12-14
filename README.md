@@ -1,12 +1,26 @@
 # termcheck
 
-Three documents describing the same company named two different custody providers between them. Vesting terms that had been revised months earlier still appeared in their old form in material going to investors.
+Three documents about the same company named two different custody providers. Vesting terms that had changed months earlier still showed up in their old form in material going to investors.
 
-Nobody caught either one, because catching them meant a single person reading every file and holding the approved wording in her head while she did it. That works until she is busy, and it leaves no record of what the approved wording was.
+Nobody caught either one, because catching them meant one person reading every file while holding the approved wording in her head. That works until she is busy, and it leaves no record of what the approved wording was.
 
-termcheck moves the standard out of that person's head and into a file. You write each retired term next to the wording that replaced it, point the tool at a folder, and it reports every place the old wording survived, with the file and the line. It exits 1 when it finds anything, so a pull request that reintroduces a retired term fails before a reviewer has to notice it.
+termcheck keeps the approved wording in one file, `terms.yml`. Each retired word sits next to the word that replaced it. termcheck finds every place an old word survived and tells you what to use instead.
 
-It reads `.md`, `.txt`, and `.docx`, which covers most of what a documentation set is made of.
+## Try it on your phone
+
+**[Open termcheck](https://iam-cw.github.io/termcheck/)**
+
+1. Tap **Try a sample** to see it work, or paste your own text into the box.
+2. Tap **Check my text**. Each banned word is marked, and the word to use sits right next to it.
+3. Tap **Fix it for me**, then **Copy fixed text**, and paste the clean version wherever you need it.
+
+You can also tap **Open a file** to check a `.txt`, `.md` or Word (`.docx`) file, and add your own words for that visit under **Add your own words**. Everything runs on your phone, and nothing you paste or open is sent anywhere.
+
+The page reads the same `terms.yml` as the command line below, so when you change the list on GitHub, the page and every check pick up the change.
+
+## On the command line
+
+The command-line version scans whole folders. It reports the file and the line for each catch and exits 1 when it finds anything, so a pull request that brings back a retired word fails before a reviewer has to notice it. It reads `.md`, `.txt`, and `.docx`.
 
 ```
 $ termcheck docs/
@@ -38,7 +52,10 @@ For development, with the test suite:
 ```bash
 pip install -e ".[dev]"
 pytest
+node --test tests/web/engine.test.cjs
 ```
+
+The pytest suite also runs the page's checker side by side with the Python one, when Node is installed, to make sure both find the same words.
 
 You can also run it without installing:
 
@@ -341,9 +358,12 @@ src/termcheck/scanner.py   walks folders, matches lines, applies fixes
 src/termcheck/docx.py      pulls paragraph text out of Word files
 src/termcheck/report.py    text, markdown, JSON, and GitHub Actions output
 src/termcheck/cli.py       argument parsing and exit codes
+index.html                 the phone page, served with GitHub Pages
+web/engine.js              the page's checker, with the same matching rules
+web/app.js                 the page's buttons and results
 terms.yml                  the example term list
 docs/                      prose the pull request check scans
-tests/                     pytest suite
+tests/                     pytest suite, and tests/web for the page
 .github/workflows/         termcheck on every pull request, tests on every push
 ```
 
