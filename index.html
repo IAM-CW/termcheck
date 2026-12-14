@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>termcheck: catch retired words before anyone reads them</title>
+  <meta name="description" content="Paste your writing or open a file. termcheck marks every word on the banned list and gives you the approved word to use.">
+  <meta name="theme-color" content="#f9d6e3">
+  <link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>termcheck</h1>
+      <p class="lead">Paste your writing or open a file. termcheck marks every word on the banned list and shows the approved word to use instead.</p>
+    </header>
+
+    <section aria-labelledby="text-heading">
+      <h2 id="text-heading">Your text</h2>
+      <label for="input" class="sr-only">Text to check</label>
+      <textarea id="input" rows="8" placeholder="Paste your text here" spellcheck="true"></textarea>
+      <div class="row">
+        <label class="button secondary" for="file">Open a file</label>
+        <input id="file" type="file" accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sr-only">
+        <button type="button" class="secondary" id="sample">Try a sample</button>
+        <button type="button" class="secondary" id="clear">Clear</button>
+      </div>
+      <p class="hint" id="file-note" hidden></p>
+      <button type="button" class="primary" id="check">Check my text</button>
+      <p class="status" id="list-status" role="status">Loading the word list…</p>
+    </section>
+
+    <section id="results" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading">What termcheck found</h2>
+      <p class="summary" id="summary"></p>
+      <div class="preview" id="preview" aria-label="Your text with each catch marked"></div>
+      <ol class="catches" id="catches"></ol>
+      <button type="button" class="primary" id="fix">Fix it for me</button>
+    </section>
+
+    <section id="fixed" aria-labelledby="fixed-heading" hidden>
+      <h2 id="fixed-heading">Fixed text</h2>
+      <p class="hint" id="fixed-note"></p>
+      <label for="fixed-text" class="sr-only">Fixed text</label>
+      <textarea id="fixed-text" rows="8" readonly></textarea>
+      <div class="row">
+        <button type="button" class="primary" id="copy">Copy fixed text</button>
+        <button type="button" class="secondary" id="use-fixed">Check it again</button>
+      </div>
+      <p class="status" id="copy-status" role="status"></p>
+    </section>
+
+    <section aria-labelledby="own-heading">
+      <h2 id="own-heading">Add your own words</h2>
+      <p class="hint">Words you add here are checked along with the list. They stay until you close or refresh this page.</p>
+      <form id="own-form" autocomplete="off">
+        <label for="own-term">Word or phrase to catch</label>
+        <input id="own-term" type="text" required placeholder="for example: leverage">
+        <label for="own-replacement">Use instead</label>
+        <input id="own-replacement" type="text" placeholder="for example: use (leave empty to only flag it)">
+        <button type="submit" class="secondary">Add word</button>
+      </form>
+      <p class="status" id="own-status" role="status"></p>
+      <ul class="own-list" id="own-list"></ul>
+    </section>
+
+    <section aria-labelledby="list-heading">
+      <details>
+        <summary><h2 id="list-heading">See the word list</h2></summary>
+        <p class="hint">This list comes from <code>terms.yml</code> in the repo. Change that file on GitHub and the page picks it up.</p>
+        <table class="terms">
+          <thead><tr><th scope="col">Banned</th><th scope="col">Use instead</th></tr></thead>
+          <tbody id="terms-body"></tbody>
+        </table>
+      </details>
+    </section>
+
+    <footer>
+      <p>Your text stays on your phone. Nothing you paste or open is sent anywhere.</p>
+      <p><a href="https://github.com/IAM-CW/termcheck">termcheck on GitHub</a> also runs from the command line and checks every pull request.</p>
+    </footer>
+  </main>
+
+  <script src="web/vendor/js-yaml.min.js"></script>
+  <script src="web/engine.js"></script>
+  <script src="web/app.js"></script>
+</body>
+</html>
