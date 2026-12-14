@@ -1,17 +1,25 @@
 # The rule packs the termcheck page offers, in the order it shows them.
 # Paths are from the root of the repo. Add a pack here to show it on the page.
+# group is the small label on the pack's card. default: true turns a pack on
+# for someone opening the page for the first time.
 
 packs:
   - id: house
     file: terms.yml
+    group: House
     default: true
   - id: mica-white-paper
     file: packs/mica-white-paper.yml
+    group: MiCA
   - id: mica-marketing
     file: packs/mica-marketing.yml
+    group: MiCA
   - id: mica-wording
     file: packs/mica-wording.yml
+    group: MiCA
   - id: eu-ai-act
     file: packs/eu-ai-act.yml
+    group: EU AI Act
   - id: eu-ai-act-ai-notice
     file: packs/eu-ai-act-ai-notice.yml
+    group: EU AI Act

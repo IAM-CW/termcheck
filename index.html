@@ -2,47 +2,92 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>termcheck: catch retired words before anyone reads them</title>
-  <meta name="description" content="Paste your writing or open a file. termcheck marks every word on the banned list and gives you the approved word to use.">
-  <meta name="theme-color" content="#f9d6e3">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>termcheck: check your wording against MiCA, the EU AI Act and your house style</title>
+  <meta name="description" content="Paste your writing or open a file. termcheck marks wording the rules warn against, gives you the approved word, and lists the statements your document still needs.">
+  <meta name="theme-color" content="#0f0b0d">
+  <link rel="preload" href="web/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="web/style.css">
 </head>
 <body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Wording checks for regulated writing</p>
+      <h1 class="wordmark">term<span class="hl">check</span></h1>
+      <p class="lead">Paste your draft or open a file. termcheck marks the wording a rule warns against, hands you the approved words, and lists the statements your document still has to carry.</p>
+      <ul class="hero-tags" aria-label="Rules it knows">
+        <li>MiCA</li>
+        <li>EU AI Act</li>
+        <li>Your house style</li>
+      </ul>
+    </div>
+  </header>
+
   <main>
-    <header>
-      <h1>termcheck</h1>
-      <p class="lead">Paste your writing or open a file. termcheck marks every word on the banned list and shows the approved word to use instead.</p>
-    </header>
-
-    <section aria-labelledby="text-heading">
-      <h2 id="text-heading">Your text</h2>
-      <label for="input" class="sr-only">Text to check</label>
-      <textarea id="input" rows="8" placeholder="Paste your text here" spellcheck="true"></textarea>
-      <div class="row">
-        <label class="button secondary" for="file">Open a file</label>
-        <input id="file" type="file" accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sr-only">
-        <button type="button" class="secondary" id="sample">Try a sample</button>
-        <button type="button" class="secondary" id="clear">Clear</button>
+    <section class="card" aria-labelledby="packs-heading">
+      <div class="card-head">
+        <h2 id="packs-heading">Rules to check against</h2>
+        <p class="hint">Tap to turn a pack on or off. Your picks are kept on this phone.</p>
       </div>
-      <p class="hint" id="file-note" hidden></p>
-      <button type="button" class="primary" id="check">Check my text</button>
-      <p class="status" id="list-status" role="status">Loading the word list…</p>
+      <div class="packs" id="packs" role="group" aria-labelledby="packs-heading">
+        <p class="status" id="packs-loading">Loading the rule packs…</p>
+      </div>
+      <p class="status" id="list-status" role="status"></p>
     </section>
 
-    <section id="results" aria-labelledby="results-heading" hidden>
-      <h2 id="results-heading">What termcheck found</h2>
-      <p class="summary" id="summary"></p>
-      <div class="preview" id="preview" aria-label="Your text with each catch marked"></div>
-      <ol class="catches" id="catches"></ol>
-      <button type="button" class="primary" id="fix">Fix it for me</button>
+    <section class="card editor" aria-labelledby="text-heading">
+      <div class="card-head">
+        <h2 id="text-heading">Your text</h2>
+        <div class="tools">
+          <label class="chip" for="file">Open a file</label>
+          <input id="file" type="file" accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sr-only">
+          <button type="button" class="chip" id="sample">Try a sample</button>
+          <button type="button" class="chip ghost" id="clear">Clear</button>
+        </div>
+      </div>
+      <label for="input" class="sr-only">Text to check</label>
+      <textarea id="input" rows="9" placeholder="Paste a white paper, a launch post, a product page or a chatbot greeting…" spellcheck="true"></textarea>
+      <p class="hint file-note" id="file-note" hidden></p>
+      <button type="button" class="primary wide" id="check">Check my text</button>
     </section>
 
-    <section id="fixed" aria-labelledby="fixed-heading" hidden>
-      <h2 id="fixed-heading">Fixed text</h2>
-      <p class="hint" id="fixed-note"></p>
+    <section class="card results" id="results" aria-labelledby="results-heading" hidden>
+      <div class="card-head">
+        <h2 id="results-heading">What termcheck found</h2>
+        <p class="summary" id="summary"></p>
+      </div>
+      <div class="scores" id="scores">
+        <div class="score fix"><span class="num" id="score-fix">0</span><span class="label">to swap</span></div>
+        <div class="score rewrite"><span class="num" id="score-rewrite">0</span><span class="label">to rewrite</span></div>
+        <div class="score missing"><span class="num" id="score-missing">0</span><span class="label">statements missing</span></div>
+      </div>
+
+      <div class="preview-wrap" id="preview-wrap">
+        <h3>Your text, marked</h3>
+        <div class="preview" id="preview" aria-label="Your text with each catch marked"></div>
+      </div>
+
+      <div id="catches-wrap">
+        <h3>Wording to change</h3>
+        <ol class="catches" id="catches"></ol>
+      </div>
+
+      <div id="missing-wrap" hidden>
+        <h3>Statements to add</h3>
+        <p class="hint">Each one is required for the kind of document you picked. Copy the suggested wording and fill in anything in brackets.</p>
+        <ol class="statements" id="missing"></ol>
+      </div>
+
+      <button type="button" class="primary wide" id="fix">Swap the words for me</button>
+    </section>
+
+    <section class="card fixed" id="fixed" aria-labelledby="fixed-heading" hidden>
+      <div class="card-head">
+        <h2 id="fixed-heading">Fixed text</h2>
+        <p class="hint" id="fixed-note"></p>
+      </div>
       <label for="fixed-text" class="sr-only">Fixed text</label>
-      <textarea id="fixed-text" rows="8" readonly></textarea>
+      <textarea id="fixed-text" rows="9" readonly></textarea>
       <div class="row">
         <button type="button" class="primary" id="copy">Copy fixed text</button>
         <button type="button" class="secondary" id="use-fixed">Check it again</button>
@@ -50,36 +95,35 @@
       <p class="status" id="copy-status" role="status"></p>
     </section>
 
-    <section aria-labelledby="own-heading">
-      <h2 id="own-heading">Add your own words</h2>
-      <p class="hint">Words you add here are checked along with the list. They stay until you close or refresh this page.</p>
-      <form id="own-form" autocomplete="off">
+    <details class="card fold" id="own-card">
+      <summary><span class="fold-title">Add your own words</span><span class="fold-hint">For this visit only</span></summary>
+      <p class="hint">Words you add are checked along with the packs. They stay until you close or refresh this page.</p>
+      <form id="own-form" class="own-form" autocomplete="off">
         <label for="own-term">Word or phrase to catch</label>
-        <input id="own-term" type="text" required placeholder="for example: leverage">
+        <input id="own-term" type="text" required placeholder="leverage">
         <label for="own-replacement">Use instead</label>
-        <input id="own-replacement" type="text" placeholder="for example: use (leave empty to only flag it)">
+        <input id="own-replacement" type="text" placeholder="use (leave empty to only flag it)">
         <button type="submit" class="secondary">Add word</button>
       </form>
       <p class="status" id="own-status" role="status"></p>
       <ul class="own-list" id="own-list"></ul>
-    </section>
+    </details>
 
-    <section aria-labelledby="list-heading">
-      <details>
-        <summary><h2 id="list-heading">See the word list</h2></summary>
-        <p class="hint">This list comes from <code>terms.yml</code> in the repo. Change that file on GitHub and the page picks it up.</p>
-        <table class="terms">
-          <thead><tr><th scope="col">Banned</th><th scope="col">Use instead</th></tr></thead>
-          <tbody id="terms-body"></tbody>
-        </table>
-      </details>
-    </section>
+    <details class="card fold" id="list-card">
+      <summary><span class="fold-title">See every rule</span><span class="fold-hint" id="list-count"></span></summary>
+      <p class="hint">Each pack is a file in the <a href="https://github.com/IAM-CW/termcheck/tree/main/packs">packs folder</a> on GitHub. Change a file and the page picks it up.</p>
+      <div id="rules"></div>
+    </details>
+  </main>
 
-    <footer>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="wordmark small">term<span class="hl">check</span></p>
+      <p>termcheck checks wording. It is not legal advice, and passing it does not make a document compliant. Each rule links to the article it comes from.</p>
       <p>Your text stays on your phone. Nothing you paste or open is sent anywhere.</p>
       <p><a href="https://github.com/IAM-CW/termcheck">termcheck on GitHub</a> also runs from the command line and checks every pull request.</p>
-    </footer>
-  </main>
+    </div>
+  </footer>
 
   <script src="web/vendor/js-yaml.min.js"></script>
   <script src="web/engine.js"></script>
