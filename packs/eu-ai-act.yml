@@ -1,0 +1,88 @@
+# EU AI Act wording: the Act's own terms, and claims that overstate what an
+# AI system or its paperwork can promise.
+# Source: Regulation (EU) 2024/1689 (the AI Act), as amended in 2026.
+# This pack checks wording only. It is not legal advice.
+
+pack:
+  name: EU AI Act wording
+  description: The AI Act's defined terms, plus claims about bias, accuracy and approval that the Act does not support.
+
+defaults:
+  source: EU AI Act
+  link: https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+
+terms:
+
+  # Defined terms.
+  deepfake:
+    replacement: deep fake
+    source: EU AI Act Article 3(60)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  deepfakes:
+    replacement: deep fakes
+    source: EU AI Act Article 3(60)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  foundation model:
+    replacement: general-purpose AI model
+    note: The final text of the Act uses general-purpose AI model.
+    source: EU AI Act Article 3(63)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  foundation models:
+    replacement: general-purpose AI models
+    note: The final text of the Act uses general-purpose AI model.
+    source: EU AI Act Article 3(63)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  GPAI model:
+    replacement: general-purpose AI model
+    case_sensitive: true
+    note: Spell it out so every reader knows the term.
+    source: EU AI Act Article 3(63)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  GPAI models:
+    replacement: general-purpose AI models
+    case_sensitive: true
+    note: Spell it out so every reader knows the term.
+    source: EU AI Act Article 3(63)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  high risk AI:
+    replacement: high-risk AI
+    note: The Act always hyphenates high-risk.
+    source: EU AI Act Article 6
+  emotion detection:
+    replacement: emotion recognition
+    note: The Act's term is emotion recognition system.
+    source: EU AI Act Article 3(39)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  '\bAI users?\b|\busers? of (?:the|an|this|our|a|your) (?:high-risk )?AI systems?\b':
+    label: "AI user, users of the AI system"
+    match: regex
+    replacement: ""
+    note: The Act calls an organisation or person using an AI system under its authority a deployer. Keep user for the people who use your product.
+    source: EU AI Act Article 3(4)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
+  '\bhuman[- ]in[- ]the[- ]loop\b':
+    label: "human in the loop"
+    match: regex
+    replacement: ""
+    note: The Act's term is human oversight. Say what the person can do, such as monitor, override or stop the system.
+    source: EU AI Act Article 14
+
+  # Claims the Act does not support.
+  '\b(?:bias[- ]free|free (?:of|from) bias|unbiased|100% accurate|fully accurate|error[- ]free|never makes mistakes)\b':
+    label: "bias-free, unbiased, 100% accurate"
+    match: regex
+    replacement: ""
+    note: No AI system is free of bias or errors. Providers of high-risk systems examine data for possible biases and declare accuracy levels instead.
+    source: EU AI Act Articles 10 and 15
+  '\b(?:EU )?AI Act[- ](?:certified|approved)\b|\b(?:certified|approved) (?:under|by) the (?:EU )?AI Act\b|\bEU[- ]approved\b|\bapproved by the (?:EU|European Commission)\b':
+    label: "AI Act certified, EU-approved"
+    match: regex
+    replacement: ""
+    note: The EU does not approve AI systems. High-risk systems go through a conformity assessment and carry CE marking, so say which assessment was done.
+    source: EU AI Act Articles 43 and 48
+  '\bfully compliant with the (?:EU )?AI Act\b|\b(?:EU )?AI Act[- ]compliant\b':
+    label: "fully compliant with the AI Act"
+    match: regex
+    replacement: ""
+    note: Say which obligations you meet. They depend on your role, provider or deployer, and on the system's risk level.
+    source: EU AI Act

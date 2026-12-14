@@ -3,6 +3,10 @@
 # Right side: the wording that replaced it.
 # README.md covers the full set of options.
 
+pack:
+  name: House style
+  description: A sample house style that keeps wording plain and drops claims nobody can stand behind.
+
 settings:
   extensions: [.md, .txt, .docx]
   exclude:
@@ -15,7 +19,11 @@ terms:
   # Product and compliance wording. These are the entries that justify
   # running the check on every pull request, because getting them wrong
   # in published material is a problem no rewrite fixes afterwards.
-  crypto: digital asset
+  # Leaves MiCA's own term, crypto-asset, alone.
+  '\bcrypto\b(?![- ]?assets?\b)':
+    label: crypto
+    replacement: digital asset
+    match: regex
   coin: token
   wallet: custody account
 
@@ -57,6 +65,7 @@ terms:
 
   # Catch a family of spellings with one entry.
   '\be[- ]mail\b':
+    label: e-mail
     replacement: email
     match: regex
     note: "One word, no hyphen."

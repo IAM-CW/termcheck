@@ -1,0 +1,34 @@
+# MiCA marketing: the statements a crypto-asset marketing communication must
+# contain. Covers crypto-assets other than asset-referenced tokens and e-money
+# tokens; those have their own rules in Articles 29 and 53.
+# Source: Regulation (EU) 2023/1114, Article 7. This pack checks wording only.
+# It is not legal advice.
+
+pack:
+  name: MiCA marketing
+  description: The statements Article 7 requires in a crypto-asset marketing communication, plus the MiCA wording checks.
+
+include: mica-wording.yml
+
+required:
+
+  - name: Not-reviewed statement
+    pattern: 'has\s+not\s+been\s+reviewed\s+or\s+approved\s+by\s+any\s+competent\s+authority'
+    text: This crypto-asset marketing communication has not been reviewed or approved by any competent authority in any Member State of the European Union.
+    note: Article 7(1)(e) asks for it to be prominent.
+    source: MiCA Article 7(1)(e)
+    link: https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-7-marketing-communications
+
+  - name: Sole responsibility statement
+    pattern: 'is\s+solely\s+responsible\s+for\s+the\s+content\s+of\s+this\s+crypto-asset\s+marketing\s+communication'
+    text: The offeror of the crypto-asset is solely responsible for the content of this crypto-asset marketing communication.
+    note: If a person seeking admission to trading or a trading platform operator prepared it, name them instead of the offeror.
+    source: MiCA Article 7(1)(e)
+    link: https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-7-marketing-communications
+
+  - name: White paper notice
+    pattern: 'white\s+paper\s+has\s+been\s+published'
+    text: A crypto-asset white paper has been published at (website address). You can contact us on (telephone number) or at (email address).
+    note: Article 7(1)(d) also asks for the website address, a telephone number and an email address.
+    source: MiCA Article 7(1)(d)
+    link: https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-7-marketing-communications

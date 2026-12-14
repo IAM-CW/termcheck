@@ -1,0 +1,113 @@
+# MiCA wording: the terms and claims that matter in any crypto-asset document.
+# Source: Regulation (EU) 2023/1114 on markets in crypto-assets (MiCA).
+# This pack checks wording. It is not legal advice, and it cannot tell you
+# whether an offer or a firm is compliant.
+
+pack:
+  name: MiCA wording
+  description: MiCA's own terms, plus claims about future value, approval and interest that a regulator would question.
+
+defaults:
+  source: MiCA
+  link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+terms:
+
+  # MiCA's defined terms.
+  cryptocurrency:
+    replacement: crypto-asset
+    source: MiCA Article 3(1)(5)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  cryptocurrencies:
+    replacement: crypto-assets
+    source: MiCA Article 3(1)(5)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  crypto asset:
+    replacement: crypto-asset
+    note: MiCA spells it with a hyphen.
+    source: MiCA Article 3(1)(5)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  crypto assets:
+    replacement: crypto-assets
+    note: MiCA spells it with a hyphen.
+    source: MiCA Article 3(1)(5)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  whitepaper:
+    replacement: white paper
+    note: MiCA's term is crypto-asset white paper, written as two words.
+    source: MiCA Article 6
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  whitepapers:
+    replacement: white papers
+    source: MiCA Article 6
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  '\bstable ?coins?\b':
+    label: "stablecoin"
+    match: regex
+    replacement: ""
+    note: MiCA has no stablecoin. Say asset-referenced token or e-money token, whichever this one is.
+    source: MiCA Article 3(1)(6) and (7)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  # Claims about future value. A white paper may not make them, and a
+  # marketing communication must be fair, clear and not misleading.
+  '\bguaranteed (?:returns?|profits?|income|yields?|gains?)\b':
+    label: "guaranteed returns"
+    match: regex
+    replacement: ""
+    note: Nothing about a crypto-asset's value can be promised. Remove the claim.
+    source: MiCA Article 6(4) and Article 7(1)(b)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  '\b(?:risk[- ]free|no risk|zero risk|without any risk)\b':
+    label: "risk-free"
+    match: regex
+    replacement: ""
+    note: A white paper must warn that the crypto-asset may lose its value in part or in full. Remove the claim.
+    source: MiCA Article 6(5)(a)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  '\b(?:value|price|token|tokens|crypto-assets?|coins?) will (?:increase|rise|grow|go up|double|triple|moon)\b':
+    label: "the price will rise"
+    match: regex
+    replacement: ""
+    note: A white paper may not make any assertion about the future value of the crypto-asset.
+    source: MiCA Article 6(4)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  '\bwill (?:increase|rise|grow|go up) in (?:value|price)\b':
+    label: "will rise in value"
+    match: regex
+    replacement: ""
+    note: A white paper may not make any assertion about the future value of the crypto-asset.
+    source: MiCA Article 6(4)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  '\b(?:to the moon|can(?:no|''|’)t lose|\d+x (?:returns?|gains?|growth|potential))\b':
+    label: "to the moon, can't lose, 10x gains"
+    match: regex
+    replacement: ""
+    note: Hype about future gains is not fair, clear and not misleading. Remove the claim.
+    source: MiCA Article 6(4) and Article 7(1)(b)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  '\bsafe (?:investment|bet|haven)\b':
+    label: "safe investment"
+    match: regex
+    replacement: ""
+    note: A white paper must warn that the crypto-asset may lose its value. Do not call it safe.
+    source: MiCA Article 6(5)(a) and Article 7(1)(b)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  # Approval claims. Authorities do not approve white papers or marketing.
+  '\b(?:MiCA|ESMA)[- ](?:approved|certified)\b|\bapproved by (?:the )?(?:ESMA|regulators?|(?:a |the )?competent authority)\b':
+    label: "MiCA-approved, approved by a regulator"
+    match: regex
+    replacement: ""
+    note: White papers and marketing communications are not approved by any competent authority. A service provider is authorised under Article 59, so name the authority that authorised it.
+    source: MiCA Article 6(3), Article 7(1)(e) and Article 59
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  # Interest on tokens.
+  '\b(?:earn|earns|earning|pay|pays|paying|offer|offers|get|receive)\b[^.\n]{0,40}?\b(?:interest|yield|APY)\b':
+    label: "earn interest or yield"
+    match: regex
+    replacement: ""
+    note: Issuers of asset-referenced tokens and e-money tokens may not grant interest, and nor may service providers on those tokens. Check which kind of token this is.
+    source: MiCA Articles 40 and 50
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj

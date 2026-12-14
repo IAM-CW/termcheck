@@ -1,0 +1,17 @@
+# The rule packs the termcheck page offers, in the order it shows them.
+# Paths are from the root of the repo. Add a pack here to show it on the page.
+
+packs:
+  - id: house
+    file: terms.yml
+    default: true
+  - id: mica-white-paper
+    file: packs/mica-white-paper.yml
+  - id: mica-marketing
+    file: packs/mica-marketing.yml
+  - id: mica-wording
+    file: packs/mica-wording.yml
+  - id: eu-ai-act
+    file: packs/eu-ai-act.yml
+  - id: eu-ai-act-ai-notice
+    file: packs/eu-ai-act-ai-notice.yml

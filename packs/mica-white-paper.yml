@@ -1,0 +1,71 @@
+# MiCA white paper: the statements a crypto-asset white paper must contain.
+# Covers crypto-assets other than asset-referenced tokens and e-money tokens
+# (MiCA Title II). Source: Regulation (EU) 2023/1114, Article 6.
+# The wording below is copied from Article 6. Words in round brackets are
+# details you fill in. This pack checks wording only. It is not legal advice.
+
+pack:
+  name: MiCA white paper
+  description: The statements Article 6 requires in a crypto-asset white paper, plus the MiCA wording checks.
+
+include: mica-wording.yml
+
+required:
+
+  - name: Not-approved statement
+    text: This crypto-asset white paper has not been approved by any competent authority in any Member State of the European Union.
+    note: Article 6(3) puts this on the first page.
+    source: MiCA Article 6(3)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Sole responsibility statement
+    pattern: 'is\s+solely\s+responsible\s+for\s+the\s+content\s+of\s+this\s+crypto-asset\s+white\s+paper'
+    text: The offeror of the crypto-asset is solely responsible for the content of this crypto-asset white paper.
+    note: It follows the not-approved statement. If you are not the offeror, check Article 6(3) for whose name goes here.
+    source: MiCA Article 6(3)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Management body statement
+    pattern: 'makes\s+no\s+omission\s+likely\s+to\s+affect\s+its\s+import'
+    text: The management body of (offeror name) confirms that this crypto-asset white paper complies with Title II of Regulation (EU) 2023/1114 and that, to the best of its knowledge, the information presented in the crypto-asset white paper is fair, clear and not misleading and the crypto-asset white paper makes no omission likely to affect its import.
+    note: It goes right after the not-approved statement.
+    source: MiCA Article 6(6)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Loss of value warning
+    pattern: 'may\s+lose\s+its\s+value\s+in\s+part\s+or\s+in\s+full'
+    text: The crypto-asset may lose its value in part or in full.
+    source: MiCA Article 6(5)(a)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Transferability warning
+    pattern: 'may\s+not\s+always\s+be\s+transferable'
+    text: The crypto-asset may not always be transferable.
+    source: MiCA Article 6(5)(b)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Liquidity warning
+    pattern: 'may\s+not\s+be\s+liquid'
+    text: The crypto-asset may not be liquid.
+    source: MiCA Article 6(5)(c)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Utility token warning
+    when: '\butility\s+tokens?\b'
+    pattern: 'may\s+not\s+be\s+exchangeable\s+against\s+the\s+goods?\s+or\s+services?\s+promised'
+    text: The utility token may not be exchangeable against the good or service promised in the crypto-asset white paper, especially in the case of a failure or discontinuation of the crypto-asset project.
+    note: Only needed when the offer is for a utility token.
+    source: MiCA Article 6(5)(d)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Investor compensation warning
+    pattern: 'not\s+covered\s+by\s+the\s+investor\s+compensation\s+schemes?'
+    text: The crypto-asset is not covered by the investor compensation schemes under Directive 97/9/EC of the European Parliament and of the Council.
+    source: MiCA Article 6(5)(e)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  - name: Deposit guarantee warning
+    pattern: 'not\s+covered\s+by\s+the\s+deposit\s+guarantee\s+schemes?'
+    text: The crypto-asset is not covered by the deposit guarantee schemes under Directive 2014/49/EU.
+    source: MiCA Article 6(5)(f)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj

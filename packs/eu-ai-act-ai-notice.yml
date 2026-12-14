@@ -1,0 +1,26 @@
+# EU AI Act notices: the disclosures people must see when they deal with an AI
+# system or AI-generated content. Use it on chatbot screens, product copy and
+# content labels. Source: Regulation (EU) 2024/1689, Article 50.
+# Article 50 sets no exact wording, so these checks accept common phrasings.
+# This pack checks wording only. It is not legal advice.
+
+pack:
+  name: EU AI Act notices
+  description: Checks that people are told when they are talking to an AI system, and that deep fakes are labelled.
+
+required:
+
+  - name: AI interaction notice
+    pattern: '(?:interacting|chatting|talking|speaking)\s+(?:with|to)\s+(?:an?\s+)?(?:AI|artificial\s+intelligence)\b|(?:you\s+are|you''re)\s+(?:talking|chatting|speaking)\s+(?:to|with)\s+(?:an?\s+)?(?:automated|virtual)\s+(?:system|assistant|agent)'
+    text: You are interacting with an AI system.
+    note: Article 50 sets no exact wording. People must be told clearly, at the latest when they first interact with the system.
+    source: EU AI Act Article 50(1) and 50(5)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
+
+  - name: Deep fake label
+    when: '\b(?:deep ?fakes?|synthetic (?:images?|videos?|audio|voices?))\b'
+    pattern: 'artificially\s+generated|generated\s+(?:or\s+manipulated\s+)?(?:by|with|using)\s+(?:AI|artificial\s+intelligence)|AI[- ]generated|manipulated\s+(?:by|with|using)\s+(?:AI|artificial\s+intelligence)'
+    text: This content has been artificially generated or manipulated.
+    note: Only needed when the document shows or describes deep fake content.
+    source: EU AI Act Article 50(4)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
