@@ -6,17 +6,37 @@ Nobody caught either one, because catching them meant one person reading every f
 
 termcheck keeps the approved wording in one file, `terms.yml`. Each retired word sits next to the word that replaced it. termcheck finds every place an old word survived and tells you what to use instead.
 
+The same idea works for regulated writing. termcheck ships rule packs for MiCA and the EU AI Act. They flag the wording those rules warn against, such as promises about a token's future value or claims that an AI system is free of bias, and they list the statements a document is required to carry when one is missing. Each rule names the article it comes from and links to it.
+
 ## Try it on your phone
 
 **[Open termcheck](https://iam-cw.github.io/termcheck/)**
 
-1. Tap **Try a sample** to see it work, or paste your own text into the box.
-2. Tap **Check my text**. Each banned word is marked, and the word to use sits right next to it.
-3. Tap **Fix it for me**, then **Copy fixed text**, and paste the clean version wherever you need it.
+1. Under **Rules to check against**, tap the packs you want. House style is on to start with, and your picks are remembered on your phone.
+2. Tap **Try a sample** to see what those packs catch, or paste your own text into the box.
+3. Tap **Check my text**. Each catch is marked, the approved word sits right next to it, and any required statement your text is missing is listed with wording you can copy.
+4. Tap **Swap the words for me**, then **Copy fixed text**, and paste the clean version wherever you need it.
+
+A link can open the page with packs already picked. For example, [this one checks a MiCA white paper](https://iam-cw.github.io/termcheck/?packs=mica-white-paper) and [this one checks a chatbot against the EU AI Act](https://iam-cw.github.io/termcheck/?packs=eu-ai-act,eu-ai-act-ai-notice).
 
 You can also tap **Open a file** to check a `.txt`, `.md` or Word (`.docx`) file, and add your own words for that visit under **Add your own words**. Everything runs on your phone, and nothing you paste or open is sent anywhere.
 
-The page reads the same `terms.yml` as the command line below, so when you change the list on GitHub, the page and every check pick up the change.
+The page reads the same files as the command line below, so when you change a list on GitHub, the page and every check pick up the change.
+
+## Rule packs
+
+| Pack | File | What it checks |
+| --- | --- | --- |
+| House style | `terms.yml` | A sample house style: plain words, and no claims nobody can stand behind |
+| MiCA white paper | `packs/mica-white-paper.yml` | The statements Article 6 requires in a crypto-asset white paper, plus MiCA wording |
+| MiCA marketing | `packs/mica-marketing.yml` | The statements Article 7 requires in a marketing communication, plus MiCA wording |
+| MiCA wording | `packs/mica-wording.yml` | MiCA's defined terms, and claims about future value, approval and interest |
+| EU AI Act wording | `packs/eu-ai-act.yml` | The Act's defined terms, and claims about bias, accuracy and approval it does not support |
+| EU AI Act notices | `packs/eu-ai-act-ai-notice.yml` | The Article 50 notice that people are talking to an AI system, and the label on deep fakes |
+
+termcheck checks wording. It is not legal advice, and passing it does not make a document compliant. It cannot tell whether a statement is true, whether your token or system is in scope, or whether the rest of a document meets the rules. Use it to catch the wording problems early, then have the document reviewed.
+
+To add a pack, write a file in `packs/` and add it to `packs/index.yml`, which sets the order the page shows them in.
 
 ## On the command line
 
@@ -71,7 +91,10 @@ termcheck docs/              # scan a folder
 termcheck docs/guide.md      # scan one file
 termcheck --fix docs/        # apply replacements in .md and .txt
 termcheck --terms style.yml docs/
+termcheck --terms terms.yml --terms packs/mica-white-paper.yml whitepaper.docx
 ```
+
+Repeat `--terms` to check against several lists at once. A term or statement that appears in more than one list is checked once, and the first list's settings are used.
 
 termcheck looks for `terms.yml` in the folder you point it at, then walks up
 through the parent folders until it hits one containing `.git`. It also accepts
@@ -83,7 +106,7 @@ file anywhere else.
 | Flag | What it does |
 | --- | --- |
 | `--fix` | Rewrite `.md` and `.txt` files with the approved replacements |
-| `-t`, `--terms PATH` | Use this terms file instead of searching for one |
+| `-t`, `--terms PATH` | Use this terms file instead of searching for one. Repeatable |
 | `-f`, `--format text\|markdown\|json\|github` | Output format, default `text` |
 | `-s`, `--summary PATH` | Append a markdown report to this file, whatever `--format` is set to |
 | `-e`, `--ext EXT` | Only scan this extension. Repeatable |
@@ -97,7 +120,7 @@ file anywhere else.
 | Code | Meaning |
 | --- | --- |
 | 0 | No violations |
-| 1 | Violations found |
+| 1 | Violations found, or a required statement is missing |
 | 2 | Bad terms file, missing path, or a file that could not be read |
 
 CI should treat 1 as a style failure and 2 as a broken setup.
@@ -147,6 +170,9 @@ terms:
 | `case_sensitive` | `false` | Only match the exact casing you wrote |
 | `preserve_case` | `true` | Carry the casing of the text found over to the replacement, so `UTILIZE` becomes `USE` |
 | `note` | none | A line of guidance printed under the violation |
+| `source` | none | Where the rule comes from, such as `MiCA Article 6(4)`. Shown with the catch |
+| `link` | none | A web address for the source. The page links the source to it |
+| `label` | the term | How the page shows a regex term in its rule list, so people see `crypto` and not the pattern |
 
 An empty `replacement` means the term is reported but never rewritten, even with
 `--fix`. Use it for anything that needs a writer's judgment.
@@ -175,6 +201,49 @@ defaults:
 terms:
   Github: GitHub
 ```
+
+### Statements a document must carry
+
+`required:` lists wording that has to appear somewhere in the text. A file that is missing one fails the check, and the report names the statement, its source and the suggested wording.
+
+```yaml
+required:
+  - name: AI interaction notice
+    text: "You are interacting with an AI system."
+    pattern: '(?:interacting|chatting|talking)\s+(?:with|to)\s+(?:an?\s+)?AI\b'
+    source: EU AI Act Article 50(1)
+    link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50
+  - name: Deep fake label
+    text: "This content has been artificially generated or manipulated."
+    when: '\bdeep ?fakes?\b'
+    pattern: 'artificially\s+generated|AI[- ]generated'
+```
+
+| Key | What it does |
+| --- | --- |
+| `name` | What the statement is called in the report. Required |
+| `text` | The suggested wording. Without a `pattern`, this exact wording is what the check looks for, with any spacing |
+| `pattern` | A regular expression that any acceptable wording matches, so a writer can phrase it their own way |
+| `when` | A regular expression. The statement is only required when the text matches it |
+| `note`, `source`, `link` | Guidance and the rule it comes from, as for terms |
+
+### Packs that build on each other
+
+`include:` pulls in the terms and statements of other files, named relative to this one. A term the file defines itself replaces the same term from an included file. `pack:` gives the file a name and a one-line description for the page.
+
+```yaml
+pack:
+  name: MiCA marketing
+  description: The statements Article 7 requires in a crypto-asset marketing communication.
+
+include: mica-wording.yml
+
+defaults:
+  source: MiCA
+  link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+```
+
+A `source` or `link` under `defaults:` applies to every term in the file that does not set its own.
 
 ### Settings
 
@@ -310,6 +379,8 @@ This repo ships that workflow at `.github/workflows/termcheck.yml`, where it
 runs on every pull request. A violation fails the job. Teams that want the check
 advisory for a while can add `continue-on-error: true` to the step.
 
+A missing statement shows up as its own annotation and in its own table in the summary, and `--format json` lists it under `missing`.
+
 Each violation shows up twice: `--format github` prints annotations that attach
 to the line in the pull request diff, and `--summary` files the markdown report
 under the run's job summary. Use `--format json` to feed the results into
@@ -360,8 +431,10 @@ src/termcheck/report.py    text, markdown, JSON, and GitHub Actions output
 src/termcheck/cli.py       argument parsing and exit codes
 index.html                 the phone page, served with GitHub Pages
 web/engine.js              the page's checker, with the same matching rules
-web/app.js                 the page's buttons and results
-terms.yml                  the example term list
+web/app.js                 the page's buttons, pack picker and results
+web/style.css, web/fonts/  the page's look, with Bricolage Grotesque (SIL Open Font License)
+terms.yml                  the example house style
+packs/                     the MiCA and EU AI Act rule packs, and the page's list of packs
 docs/                      prose the pull request check scans
 tests/                     pytest suite, and tests/web for the page
 .github/workflows/         termcheck on every pull request, tests on every push
