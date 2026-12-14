@@ -20,3 +20,6 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
       - run: termcheck --version
+      # Node comes with the GitHub runner. These test the page's checker.
+      - name: Test the phone page's checker
+        run: node --test tests/web/engine.test.cjs
