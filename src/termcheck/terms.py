@@ -53,6 +53,8 @@ class Term:
     preserve_case: bool = True
     note: str = ""
     regex: re.Pattern[str] = None  # type: ignore[assignment]
+    source: str = ""
+    link: str = ""
 
     def finditer(self, text: str) -> Iterator[re.Match[str]]:
         return self.regex.finditer(text)
@@ -66,6 +68,26 @@ class Term:
         if matched[:1].isupper() and matched[1:].islower() or matched.istitle():
             return self.replacement[:1].upper() + self.replacement[1:]
         return self.replacement
+
+
+@dataclass(frozen=True)
+class Requirement:
+    """A statement every scanned document must contain, such as a legal disclaimer."""
+
+    name: str
+    text: str
+    regex: re.Pattern[str]
+    note: str = ""
+    source: str = ""
+    link: str = ""
+    when: re.Pattern[str] | None = None
+
+    def applies_to(self, text: str) -> bool:
+        """A statement with a 'when' pattern is only required if the text matches it."""
+        return self.when is None or self.when.search(text) is not None
+
+    def is_met_by(self, text: str) -> bool:
+        return self.regex.search(text) is not None
 
 
 @dataclass(frozen=True)
@@ -83,6 +105,7 @@ class TermFile:
     terms: tuple[Term, ...]
     settings: Settings
     path: Path
+    requirements: tuple[Requirement, ...] = ()
 
 
 def _word_boundary(pattern: str, term: str) -> str:
@@ -140,6 +163,45 @@ def _as_term(raw: Any, defaults: dict[str, Any]) -> Term:
         preserve_case=preserve_case,
         note=note,
         regex=_compile(term, match, case_sensitive),
+        source=str(raw.get("source", defaults.get("source", "")) or ""),
+        link=str(raw.get("link", defaults.get("link", "")) or ""),
+    )
+
+
+def _as_requirement(raw: Any) -> Requirement:
+    """One entry under required:. It needs a name and either text or a pattern."""
+    if not isinstance(raw, dict):
+        raise ConfigError("each required statement must be a mapping with a name and text")
+    name = raw.get("name")
+    if not name or not isinstance(name, str):
+        raise ConfigError(f"required statement is missing a 'name': {raw!r}")
+    text = raw.get("text") or ""
+    pattern = raw.get("pattern") or ""
+    if not isinstance(text, str) or not isinstance(pattern, str):
+        raise ConfigError(f"required statement {name!r} has text or a pattern that is not text")
+    if not text and not pattern:
+        raise ConfigError(f"required statement {name!r} needs 'text' or 'pattern'")
+    if pattern:
+        try:
+            regex = re.compile(pattern, re.IGNORECASE)
+        except re.error as exc:
+            raise ConfigError(f"invalid pattern for required statement {name!r}: {exc}") from exc
+    else:
+        regex = re.compile(r"\s+".join(re.escape(part) for part in text.split()), re.IGNORECASE)
+    when = None
+    if raw.get("when"):
+        try:
+            when = re.compile(str(raw["when"]), re.IGNORECASE)
+        except re.error as exc:
+            raise ConfigError(f"invalid 'when' pattern for required statement {name!r}: {exc}") from exc
+    return Requirement(
+        name=name,
+        text=text,
+        regex=regex,
+        note=str(raw.get("note", "") or ""),
+        source=str(raw.get("source", "") or ""),
+        link=str(raw.get("link", "") or ""),
+        when=when,
     )
 
 
@@ -178,8 +240,10 @@ def _parse_settings(raw: Any) -> Settings:
     )
 
 
-def load_terms(path: Path) -> TermFile:
-    """Read terms.yml and return compiled terms plus scan settings."""
+RESERVED_KEYS = ("settings", "defaults", "required", "include", "pack")
+
+
+def _read_yaml(path: Path) -> dict:
     if yaml is None:
         raise ConfigError("PyYAML is required to read terms.yml; install it with: pip install pyyaml")
     if not path.is_file():
@@ -190,22 +254,20 @@ def load_terms(path: Path) -> TermFile:
         raise ConfigError(f"{path} is not valid YAML: {exc}") from exc
     except OSError as exc:
         raise ConfigError(f"cannot read {path}: {exc}") from exc
-
     if data is None:
         raise ConfigError(f"{path} is empty")
     if not isinstance(data, dict):
         raise ConfigError(f"{path} must contain a mapping at the top level")
+    return data
 
-    settings = _parse_settings(data.get("settings"))
-    defaults = data.get("defaults") or {}
-    if not isinstance(defaults, dict):
-        raise ConfigError("'defaults' must be a mapping")
 
+def _entries(data: dict) -> list[Any]:
     if "terms" in data:
         raw_terms = data["terms"]
     else:
-        raw_terms = {k: v for k, v in data.items() if k not in ("settings", "defaults")}
-
+        raw_terms = {k: v for k, v in data.items() if k not in RESERVED_KEYS}
+    if raw_terms is None:
+        return []
     entries: list[Any] = []
     if isinstance(raw_terms, dict):
         for key, value in raw_terms.items():
@@ -217,17 +279,87 @@ def load_terms(path: Path) -> TermFile:
         entries = list(raw_terms)
     else:
         raise ConfigError("'terms' must be a mapping of term -> replacement, or a list")
+    return entries
 
-    if not entries:
-        raise ConfigError(f"{path} defines no terms")
 
-    terms = tuple(_as_term(entry, defaults) for entry in entries)
-    seen: set[tuple[str, bool]] = set()
-    for term in terms:
-        key = (term.term if term.case_sensitive else term.term.lower(), term.case_sensitive)
-        if key in seen:
+def _term_key(term: Term) -> tuple[str, bool]:
+    return (term.term if term.case_sensitive else term.term.lower(), term.case_sensitive)
+
+
+def _load(path: Path, seen_files: tuple[Path, ...]) -> tuple[list[Term], list[Requirement], Settings]:
+    resolved = path.resolve()
+    if resolved in seen_files:
+        raise ConfigError(f"{path} includes itself")
+    data = _read_yaml(path)
+
+    terms: list[Term] = []
+    requirements: list[Requirement] = []
+
+    includes = data.get("include") or []
+    if isinstance(includes, str):
+        includes = [includes]
+    if not isinstance(includes, list):
+        raise ConfigError("'include' must be a file name or a list of file names")
+    for name in includes:
+        inc_terms, inc_requirements, _ = _load(path.parent / str(name), seen_files + (resolved,))
+        terms.extend(inc_terms)
+        requirements.extend(inc_requirements)
+
+    settings = _parse_settings(data.get("settings"))
+    defaults = data.get("defaults") or {}
+    if not isinstance(defaults, dict):
+        raise ConfigError("'defaults' must be a mapping")
+
+    own_keys: set[tuple[str, bool]] = set()
+    for entry in _entries(data):
+        term = _as_term(entry, defaults)
+        key = _term_key(term)
+        if key in own_keys:
             raise ConfigError(f"duplicate term {term.term!r} in {path}")
-        seen.add(key)
+        own_keys.add(key)
+        # A file's own entry replaces the same term from a file it includes.
+        terms = [t for t in terms if _term_key(t) != key]
+        terms.append(term)
+
+    raw_required = data.get("required") or []
+    if not isinstance(raw_required, list):
+        raise ConfigError("'required' must be a list of statements")
+    requirements.extend(_as_requirement(item) for item in raw_required)
+    return terms, requirements, settings
+
+
+def load_terms(path: Path) -> TermFile:
+    """Read terms.yml and return compiled terms, required statements and scan settings."""
+    terms, requirements, settings = _load(path, ())
+    if not terms and not requirements:
+        raise ConfigError(f"{path} defines no terms")
     # Longest first, so "click here to" wins over "click here" on the same span.
-    terms = tuple(sorted(terms, key=lambda t: len(t.term), reverse=True))
-    return TermFile(terms=terms, settings=settings, path=path)
+    ordered = tuple(sorted(terms, key=lambda t: len(t.term), reverse=True))
+    return TermFile(terms=ordered, settings=settings, path=path, requirements=tuple(requirements))
+
+
+def merge_term_files(files: list[TermFile]) -> TermFile:
+    """Combine several terms files. The first file's settings win; repeated terms are kept once."""
+    if not files:
+        raise ConfigError("no terms files given")
+    terms: list[Term] = []
+    keys: set[tuple[str, bool]] = set()
+    requirements: list[Requirement] = []
+    names: set[str] = set()
+    for loaded in files:
+        for term in loaded.terms:
+            key = _term_key(term)
+            if key not in keys:
+                keys.add(key)
+                terms.append(term)
+        for requirement in loaded.requirements:
+            if requirement.name not in names:
+                names.add(requirement.name)
+                requirements.append(requirement)
+    ordered = tuple(sorted(terms, key=lambda t: len(t.term), reverse=True))
+    return TermFile(
+        terms=ordered,
+        settings=files[0].settings,
+        path=files[0].path,
+        requirements=tuple(requirements),
+    )

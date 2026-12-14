@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 from .docx import DocxError, read_paragraphs
-from .terms import Settings, Term
+from .terms import Requirement, Settings, Term
 
 TEXT_EXTENSIONS = (".md", ".markdown", ".txt", ".text")
 MARKDOWN_EXTENSIONS = (".md", ".markdown")
@@ -40,6 +40,14 @@ class Violation:
         if self.term.replacement:
             return f'use "{self.replacement}"'
         return "remove it" if not self.term.note else self.term.note
+
+
+@dataclass(frozen=True)
+class Missing:
+    """A required statement that a file does not contain."""
+
+    path: Path
+    requirement: Requirement
 
 
 @dataclass(frozen=True)
@@ -245,3 +253,26 @@ def fix_text_file(path: Path, terms: Iterable[Term], settings: Settings) -> int:
         with open(path, "w", encoding="utf-8", newline="") as handle:
             handle.write("".join(body + ending for body, ending in pairs))
     return fixed
+
+
+def document_text(path: Path) -> str:
+    """The whole text of a file, with Word paragraphs joined by new lines."""
+    if is_docx_file(path):
+        return "\n".join(paragraph.text for paragraph in read_paragraphs(path))
+    return _read_text(path)
+
+
+def find_missing(path: Path, requirements: Iterable[Requirement]) -> list[Missing]:
+    """Every required statement that does not appear anywhere in the file."""
+    requirements = list(requirements)
+    if not requirements:
+        return []
+    try:
+        text = document_text(path)
+    except (DocxError, OSError):
+        return []  # scan_file already reports files that cannot be read.
+    return [
+        Missing(path=path, requirement=r)
+        for r in requirements
+        if r.applies_to(text) and not r.is_met_by(text)
+    ]

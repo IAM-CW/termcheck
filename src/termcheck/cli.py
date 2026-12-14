@@ -11,13 +11,14 @@ from . import __version__
 from .report import render
 from .scanner import (
     FileError,
+    find_missing,
     fix_text_file,
     is_docx_file,
     is_text_file,
     iter_files,
     scan_file,
 )
-from .terms import ConfigError, Settings, load_terms
+from .terms import ConfigError, Settings, load_terms, merge_term_files
 
 EXIT_OK = 0
 EXIT_VIOLATIONS = 1
@@ -61,7 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
         "-t",
         "--terms",
         type=Path,
-        help=f"path to the terms file (default: nearest {DEFAULT_TERMS_FILENAME})",
+        action="append",
+        metavar="PATH",
+        help=(
+            f"path to a terms file or rule pack (default: nearest {DEFAULT_TERMS_FILENAME}); "
+            "repeat it to combine packs, e.g. --terms terms.yml --terms packs/eu-ai-act.yml"
+        ),
     )
     parser.add_argument(
         "--fix",
@@ -136,6 +142,7 @@ def write_summary(
     root: Path,
     files_scanned: int,
     fixed: int,
+    missing: list | None = None,
 ) -> None:
     """Append a markdown report to path, leaving anything already there intact."""
     existing = ""
@@ -146,7 +153,7 @@ def write_summary(
             handle.write("\n")
         if existing.strip():
             handle.write("\n")
-        render("markdown", violations, errors, root, files_scanned, fixed, handle)
+        render("markdown", violations, errors, root, files_scanned, fixed, handle, missing or [])
 
 
 def _silence_broken_pipe() -> None:
@@ -164,25 +171,30 @@ def main(argv: list[str] | None = None) -> int:
         print(f"termcheck: no such file or folder: {root}", file=sys.stderr)
         return EXIT_ERROR
 
-    terms_path = args.terms or find_terms_file(root)
-    if terms_path is None:
-        print(
-            f"termcheck: no {DEFAULT_TERMS_FILENAME} found in {root} or its parents.\n"
-            f"Create one, or point at it with --terms.",
-            file=sys.stderr,
-        )
-        return EXIT_ERROR
+    terms_paths = args.terms or []
+    if not terms_paths:
+        found_terms = find_terms_file(root)
+        if found_terms is None:
+            print(
+                f"termcheck: no {DEFAULT_TERMS_FILENAME} found in {root} or its parents.\n"
+                f"Create one, or point at it with --terms.",
+                file=sys.stderr,
+            )
+            return EXIT_ERROR
+        terms_paths = [found_terms]
 
     try:
-        term_file = load_terms(terms_path)
+        term_file = merge_term_files([load_terms(path) for path in terms_paths])
     except ConfigError as exc:
         print(f"termcheck: {exc}", file=sys.stderr)
         return EXIT_ERROR
 
     settings = _settings_from_args(term_file.settings, args)
     terms = list(term_file.terms)
+    requirements = list(term_file.requirements)
 
     violations = []
+    missing = []
     errors: list[FileError] = []
     files_scanned = 0
     fixed = 0
@@ -198,17 +210,19 @@ def main(argv: list[str] | None = None) -> int:
         violations.extend(found)
         if error is not None:
             errors.append(error)
+        else:
+            missing.extend(find_missing(path, requirements))
 
     if args.summary is not None:
         try:
-            write_summary(args.summary, violations, errors, root, files_scanned, fixed)
+            write_summary(args.summary, violations, errors, root, files_scanned, fixed, missing)
         except OSError as exc:
             print(f"termcheck: cannot write {args.summary}: {exc}", file=sys.stderr)
             return EXIT_ERROR
 
     if not args.quiet:
         try:
-            render(args.format, violations, errors, root, files_scanned, fixed, stream)
+            render(args.format, violations, errors, root, files_scanned, fixed, stream, missing)
             if args.fix and any(is_docx_file(v.path) for v in violations) and args.format == "text":
                 print(
                     "Word files are reported only; --fix does not rewrite .docx.",
@@ -221,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if errors:
         return EXIT_ERROR
-    return EXIT_VIOLATIONS if violations else EXIT_OK
+    return EXIT_VIOLATIONS if violations or missing else EXIT_OK
 
 
 if __name__ == "__main__":  # pragma: no cover

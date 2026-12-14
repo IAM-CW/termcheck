@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from .scanner import FileError, Violation
+from .scanner import FileError, Missing, Violation
 
 
 def _use_color(stream) -> bool:
@@ -67,13 +67,40 @@ def _group_by_file(violations: Sequence[Violation]) -> dict[Path, list[Violation
     return grouped
 
 
-def _summary_line(violations: Sequence[Violation], files_scanned: int, grouped: int) -> str:
+def _summary_line(
+    violations: Sequence[Violation],
+    files_scanned: int,
+    grouped: int,
+    missing: Sequence[Missing] = (),
+) -> str:
     files = "file" if files_scanned == 1 else "files"
-    if not violations:
+    if not violations and not missing:
         return f"No banned terms found in {files_scanned} {files} scanned."
-    count = len(violations)
-    label = "violation" if count == 1 else "violations"
-    return f"{count} {label} in {grouped} of {files_scanned} {files} scanned."
+    parts = []
+    if violations:
+        count = len(violations)
+        parts.append(f"{count} {'violation' if count == 1 else 'violations'}")
+    if missing:
+        count = len(missing)
+        parts.append(f"{count} missing required {'statement' if count == 1 else 'statements'}")
+    return f"{' and '.join(parts)} in {grouped} of {files_scanned} {files} scanned."
+
+
+def _group_missing(missing: Sequence[Missing]) -> dict[Path, list[Missing]]:
+    grouped: dict[Path, list[Missing]] = {}
+    for item in missing:
+        grouped.setdefault(item.path, []).append(item)
+    return grouped
+
+
+def _files_with_findings(violations: Sequence[Violation], missing: Sequence[Missing]) -> list[Path]:
+    return list(dict.fromkeys([v.path for v in violations] + [m.path for m in missing]))
+
+
+def _cited(source: str, link: str) -> str:
+    if source and link:
+        return f"{source} ({link})"
+    return source or link
 
 
 def _fixed_line(fixed: int) -> str:
@@ -87,13 +114,20 @@ def render_text(
     files_scanned: int,
     fixed: int,
     stream,
+    missing: Sequence[Missing] = (),
 ) -> None:
     style = _Style(_use_color(stream))
     by_file = _group_by_file(violations)
+    missing_by_file = _group_missing(missing)
 
-    for path, found in by_file.items():
+    for path in _files_with_findings(violations, missing):
+        found = by_file.get(path, [])
+        lacking = missing_by_file.get(path, [])
         print(style.bold(_display_path(path, root)), file=stream)
-        width = max(len(_location(v)) for v in found)
+        widths = [len(_location(v)) for v in found]
+        if lacking:
+            widths.append(len("missing"))
+        width = max(widths)
         for violation in found:
             location = _location(violation).ljust(width)
             print(
@@ -103,6 +137,15 @@ def render_text(
             )
             if violation.term.note:
                 print(f"  {' ' * width}  {style.dim(violation.term.note)}", file=stream)
+            if violation.term.source:
+                print(f"  {' ' * width}  {style.dim(violation.term.source)}", file=stream)
+        for item in lacking:
+            requirement = item.requirement
+            print(f"  {style.dim('missing'.ljust(width))}  {style.red(requirement.name)}", file=stream)
+            if requirement.source:
+                print(f"  {' ' * width}  {style.dim(requirement.source)}", file=stream)
+            if requirement.text:
+                print(f"  {' ' * width}  {style.green(requirement.text)}", file=stream)
         print(file=stream)
 
     for error in errors:
@@ -110,8 +153,9 @@ def render_text(
 
     if fixed:
         print(_fixed_line(fixed), file=stream)
-    if violations or not fixed:
-        print(_summary_line(violations, files_scanned, len(by_file)), file=stream)
+    if violations or missing or not fixed:
+        grouped = len(_files_with_findings(violations, missing))
+        print(_summary_line(violations, files_scanned, grouped, missing), file=stream)
 
 
 def render_json(
@@ -121,6 +165,7 @@ def render_json(
     files_scanned: int,
     fixed: int,
     stream,
+    missing: Sequence[Missing] = (),
 ) -> None:
     payload = {
         "files_scanned": files_scanned,
@@ -136,10 +181,24 @@ def render_json(
                 "term": v.term.term,
                 "replacement": v.replacement,
                 "note": v.term.note,
+                "source": v.term.source,
+                "link": v.term.link,
                 "fixable": v.fixable,
                 "context": v.line_text,
             }
             for v in violations
+        ],
+        "missing_count": len(missing),
+        "missing": [
+            {
+                "file": _display_path(m.path, root),
+                "name": m.requirement.name,
+                "text": m.requirement.text,
+                "note": m.requirement.note,
+                "source": m.requirement.source,
+                "link": m.requirement.link,
+            }
+            for m in missing
         ],
         "errors": [{"file": str(e.path), "message": e.message} for e in errors],
     }
@@ -154,6 +213,7 @@ def render_github(
     files_scanned: int,
     fixed: int,
     stream,
+    missing: Sequence[Missing] = (),
 ) -> None:
     for violation in violations:
         file = _display_path(violation.path, root)
@@ -167,6 +227,12 @@ def render_github(
                 f"::error file={file},line={violation.line},col={violation.column}::{message}",
                 file=stream,
             )
+    for item in missing:
+        file = _display_path(item.path, root)
+        message = f"missing required statement: {item.requirement.name}"
+        if item.requirement.source:
+            message += f" ({item.requirement.source})"
+        print(f"::error file={file}::{message}", file=stream)
     for error in errors:
         print(f"::error file={error.path}::{error.message}", file=stream)
 
@@ -195,6 +261,7 @@ def render_markdown(
     files_scanned: int,
     fixed: int,
     stream,
+    missing: Sequence[Missing] = (),
 ) -> None:
     """A markdown report: one counts table, then a table of violations per file."""
     by_file = _group_by_file(violations)
@@ -203,12 +270,20 @@ def render_markdown(
     write("## termcheck\n\n")
     if fixed:
         write(f"{_fixed_line(fixed)}\n\n")
-    write(f"{_summary_line(violations, files_scanned, len(by_file))}\n")
+    missing_by_file = _group_missing(missing)
+    files = _files_with_findings(violations, missing)
+    write(f"{_summary_line(violations, files_scanned, len(files), missing)}\n")
 
-    if by_file:
-        write("\n| File | Violations |\n| --- | ---: |\n")
-        for path, found in by_file.items():
-            write(f"| `{_cell(_display_path(path, root))}` | {len(found)} |\n")
+    if files:
+        if missing:
+            write("\n| File | Violations | Missing statements |\n| --- | ---: | ---: |\n")
+        else:
+            write("\n| File | Violations |\n| --- | ---: |\n")
+        for path in files:
+            row = f"| `{_cell(_display_path(path, root))}` | {len(by_file.get(path, []))} |"
+            if missing:
+                row += f" {len(missing_by_file.get(path, []))} |"
+            write(f"{row}\n")
 
     for path, found in by_file.items():
         unit = "Paragraph" if _is_docx(path) else "Line"
@@ -226,6 +301,16 @@ def render_markdown(
             if with_notes:
                 row += f" {_cell(violation.term.note)} |"
             write(f"{row}\n")
+
+    if missing:
+        write("\n### Missing required statements\n\n")
+        write("| File | Statement | Source | Wording |\n| --- | --- | --- | --- |\n")
+        for item in missing:
+            requirement = item.requirement
+            write(
+                f"| `{_cell(_display_path(item.path, root))}` | {_cell(requirement.name)} |"
+                f" {_cell(_cited(requirement.source, requirement.link))} | {_cell(requirement.text)} |\n"
+            )
 
     if errors:
         write("\n### Files that could not be read\n\n")
@@ -249,6 +334,7 @@ def render(
     files_scanned: int,
     fixed: int = 0,
     stream=None,
+    missing: Iterable[Missing] = (),
 ) -> None:
     stream = stream or sys.stdout
-    RENDERERS[fmt](list(violations), list(errors), root, files_scanned, fixed, stream)
+    RENDERERS[fmt](list(violations), list(errors), root, files_scanned, fixed, stream, list(missing))
