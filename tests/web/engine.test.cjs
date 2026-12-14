@@ -149,3 +149,64 @@ test("Word text with tabs, breaks and escaped characters reads cleanly", () => {
     "<w:tab/><w:t>said</w:t><w:br/><w:t>hi</w:t></w:r></w:p></w:body></w:document>";
   assert.deepEqual(engine.docxXmlToParagraphs(xml), ["Tom & Ann\tsaid hi"]);
 });
+
+// ---- Rule packs ----------------------------------------------------------
+
+const readFile = async (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
+const packIndex = yaml.load(fs.readFileSync(path.join(ROOT, "packs", "index.yml"), "utf8")).packs;
+
+test("every pack in packs/index.yml loads, with a name and no problems", async () => {
+  for (const entry of packIndex) {
+    const pack = await engine.loadPack(entry.file, readFile, yaml.load);
+    assert.deepEqual(pack.problems, [], entry.file);
+    assert.ok(pack.pack.name, entry.file);
+    assert.ok(pack.terms.length + pack.requirements.length > 0, entry.file);
+  }
+});
+
+test("each pack's suggested wording passes its own check", async () => {
+  for (const entry of packIndex) {
+    const pack = await engine.loadPack(entry.file, readFile, yaml.load);
+    for (const req of pack.requirements) {
+      assert.ok(req.regex.test(req.text), entry.file + ": " + req.name);
+    }
+  }
+});
+
+test("a pack pulls in the files it includes", async () => {
+  const pack = await engine.loadPack("packs/mica-white-paper.yml", readFile, yaml.load);
+  const found = engine.check("Read our whitepaper about this stablecoin.", pack.terms).map((c) => c.found);
+  assert.deepEqual(found, ["whitepaper", "stablecoin"]);
+  const catchOne = engine.check("whitepaper", pack.terms)[0];
+  assert.equal(catchOne.source, "MiCA Article 6");
+  assert.match(catchOne.link, /^https:\/\//);
+});
+
+test("missing statements, and statements only needed when a topic comes up", () => {
+  const compiled = engine.compileTerms({
+    required: [
+      { name: "Notice", text: "You are interacting with an AI system." },
+      { name: "Label", text: "This content is AI-generated.", when: "\\bdeep ?fakes?\\b" },
+    ],
+  });
+  assert.deepEqual(compiled.problems, []);
+  const names = (text) => engine.missingStatements(text, compiled.requirements).map((r) => r.name);
+  assert.deepEqual(names("Hello there."), ["Notice"]);
+  assert.deepEqual(names("We make a deepfake."), ["Notice", "Label"]);
+  assert.deepEqual(names("You are   interacting with an AI system. A deep fake. This content is AI-generated."), []);
+});
+
+test("merging packs keeps a repeated term or statement once", () => {
+  const a = engine.compileTerms({ terms: { utilize: "use" }, required: [{ name: "X", text: "x" }] });
+  const b = engine.compileTerms({ terms: { Utilize: "employ", whitepaper: "white paper" }, required: [{ name: "X", text: "y" }] });
+  const merged = engine.mergeCompiled([a, b]);
+  assert.deepEqual(merged.terms.map((t) => t.term).sort(), ["utilize", "whitepaper"]);
+  assert.equal(merged.terms.find((t) => t.term === "utilize").replacement, "use");
+  assert.equal(merged.requirements.length, 1);
+});
+
+test("a regex term can carry a friendly label", () => {
+  const list = terms({ terms: { "\\bcrypto\\b(?![- ]?assets?\\b)": { replacement: "digital asset", match: "regex", label: "crypto" } } });
+  assert.equal(list[0].label, "crypto");
+  assert.deepEqual(engine.check("crypto and crypto-asset", list).map((c) => c.found), ["crypto"]);
+});

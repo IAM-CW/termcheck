@@ -19,6 +19,7 @@
   "use strict";
 
   var MATCH_MODES = ["word", "substring", "regex"];
+  var RESERVED_KEYS = ["settings", "defaults", "required", "include", "pack"];
 
   function escapeRegex(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -71,6 +72,9 @@
     var caseSensitive = pick(raw.case_sensitive, defaults.case_sensitive, false);
     var preserveCase = pick(raw.preserve_case, defaults.preserve_case, true);
     var note = raw.note ? String(raw.note) : "";
+    var source = text(raw.source, defaults.source);
+    var link = text(raw.link, defaults.link);
+    var label = raw.label ? String(raw.label) : term;
 
     var regex;
     try {
@@ -85,8 +89,65 @@
       caseSensitive: caseSensitive,
       preserveCase: preserveCase,
       note: note,
+      source: source,
+      link: link,
+      label: label,
       regex: regex,
     };
+  }
+
+  function text(value, fallback) {
+    if (value !== undefined && value !== null && value !== "") return String(value);
+    if (fallback !== undefined && fallback !== null) return String(fallback);
+    return "";
+  }
+
+  /*
+   * One entry under required:, a statement the text must contain. It has a
+   * name, the suggested wording (text), and optionally a pattern that any
+   * acceptable wording matches, and a "when" pattern that says the statement
+   * is only needed if the text mentions something.
+   */
+  function makeRequirement(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new Error("Each required statement needs a name and its wording.");
+    }
+    var name = raw.name;
+    if (!name || typeof name !== "string") {
+      throw new Error("A required statement is missing its name.");
+    }
+    var wording = raw.text ? String(raw.text) : "";
+    var pattern = raw.pattern ? String(raw.pattern) : "";
+    if (!wording && !pattern) {
+      throw new Error('"' + name + '" needs its wording.');
+    }
+    var regex;
+    var when = null;
+    try {
+      regex = pattern
+        ? new RegExp(pattern, "i")
+        : new RegExp(wording.trim().split(/\s+/).map(escapeRegex).join("\\s+"), "i");
+      if (raw.when) when = new RegExp(String(raw.when), "i");
+    } catch (err) {
+      throw new Error('"' + name + '" has a pattern the page cannot read: ' + err.message);
+    }
+    return {
+      name: name,
+      text: wording,
+      regex: regex,
+      when: when,
+      note: raw.note ? String(raw.note) : "",
+      source: raw.source ? String(raw.source) : "",
+      link: raw.link ? String(raw.link) : "",
+    };
+  }
+
+  /* The required statements that apply to this text and are not in it. */
+  function missingStatements(fullText, requirements) {
+    return (requirements || []).filter(function (req) {
+      if (req.when && !req.when.test(fullText)) return false;
+      return !req.regex.test(fullText);
+    });
   }
 
   function pick(value, fallback, last) {
@@ -108,7 +169,7 @@
     } else {
       rawTerms = {};
       Object.keys(data).forEach(function (key) {
-        if (key !== "settings" && key !== "defaults") rawTerms[key] = data[key];
+        if (RESERVED_KEYS.indexOf(key) === -1) rawTerms[key] = data[key];
       });
     }
 
@@ -134,7 +195,93 @@
         problems.push(err.message);
       }
     });
-    return { terms: sortTerms(terms), problems: problems };
+
+    var requirements = [];
+    var rawRequired = data.required || [];
+    if (!Array.isArray(rawRequired)) rawRequired = [rawRequired];
+    rawRequired.forEach(function (entry) {
+      try {
+        requirements.push(makeRequirement(entry));
+      } catch (err) {
+        problems.push(err.message);
+      }
+    });
+
+    var include = data.include || [];
+    if (typeof include === "string") include = [include];
+    var pack = data.pack && typeof data.pack === "object" ? data.pack : {};
+
+    return {
+      terms: sortTerms(terms),
+      requirements: requirements,
+      include: Array.isArray(include) ? include.map(String) : [],
+      pack: { name: pack.name ? String(pack.name) : "", description: pack.description ? String(pack.description) : "" },
+      problems: problems,
+    };
+  }
+
+  function termKey(term) {
+    return (term.caseSensitive ? term.term : term.term.toLowerCase()) + "|" + term.caseSensitive;
+  }
+
+  /*
+   * Combine several compiled lists. A term or statement that appears twice
+   * is kept once, the first time it is seen, as the command line does.
+   */
+  function mergeCompiled(lists) {
+    var seenTerms = {};
+    var seenNames = {};
+    var terms = [];
+    var requirements = [];
+    var problems = [];
+    lists.forEach(function (list) {
+      (list.terms || []).forEach(function (term) {
+        var key = termKey(term);
+        if (!seenTerms[key]) {
+          seenTerms[key] = true;
+          terms.push(term);
+        }
+      });
+      (list.requirements || []).forEach(function (req) {
+        if (!seenNames[req.name]) {
+          seenNames[req.name] = true;
+          requirements.push(req);
+        }
+      });
+      problems = problems.concat(list.problems || []);
+    });
+    return { terms: sortTerms(terms), requirements: requirements, problems: problems };
+  }
+
+  /*
+   * Load a list file and the files it includes. readText(url) returns the
+   * file's text and parseYaml(text) turns it into an object, so this works
+   * with fetch in the page and with the file system in the tests. A file's
+   * own terms replace the same terms from a file it includes.
+   */
+  async function loadPack(url, readText, parseYaml, seen) {
+    seen = seen || [];
+    if (seen.indexOf(url) !== -1) throw new Error(url + " includes itself.");
+    var compiled = compileTerms(parseYaml(await readText(url)));
+    var parts = [];
+    for (var i = 0; i < compiled.include.length; i++) {
+      parts.push(await loadPack(resolveUrl(compiled.include[i], url), readText, parseYaml, seen.concat([url])));
+    }
+    var merged = mergeCompiled([compiled].concat(parts));
+    merged.pack = compiled.pack;
+    return merged;
+  }
+
+  function resolveUrl(name, base) {
+    if (/^[a-z]+:\/\//i.test(name) || name.charAt(0) === "/") return name;
+    var slash = base.lastIndexOf("/");
+    var parts = (slash === -1 ? "" : base.slice(0, slash + 1)) + name;
+    var out = [];
+    parts.split("/").forEach(function (part, index) {
+      if (part === "..") out.pop();
+      else if (part !== "." || index === 0) out.push(part);
+    });
+    return out.join("/");
   }
 
   /* Longest first, so "click here to" wins over "click here" on the same span. */
@@ -273,6 +420,8 @@
           replacement: replacementFor(hit.term, found),
           fixable: hit.term.replacement !== "",
           note: hit.term.note,
+          source: hit.term.source,
+          link: hit.term.link,
         });
       });
     });
@@ -413,7 +562,12 @@
 
   return {
     makeTerm: makeTerm,
+    makeRequirement: makeRequirement,
     compileTerms: compileTerms,
+    mergeCompiled: mergeCompiled,
+    loadPack: loadPack,
+    resolveUrl: resolveUrl,
+    missingStatements: missingStatements,
     sortTerms: sortTerms,
     replacementFor: replacementFor,
     findInLine: findInLine,
