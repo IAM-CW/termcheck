@@ -124,3 +124,12 @@ def test_markdown_table_column_counts_are_consistent(tmp_path, terms_file):
     widths = {line.count("|") for line in rows if "---" not in line}
     counts_table = 3  # File + count
     assert widths == {counts_table, 5}
+
+
+def test_markdown_shows_the_example_with_the_note(tmp_path, terms_file):
+    terms = (
+        "terms:\n  - term: risk-free\n    replacement: ''\n    note: Say what the risk is.\n"
+        "    example: Write that the token can lose its value.\n"
+    )
+    out = _render(tmp_path, terms_file, {"a.md": "risk-free\n"}, terms=terms)
+    assert "Say what the risk is. Example: Write that the token can lose its value." in out

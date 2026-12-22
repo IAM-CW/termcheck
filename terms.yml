@@ -33,14 +33,17 @@ terms:
   guaranteed returns:
     replacement: ""
     note: "No wording that implies a guaranteed or predictable gain."
+    example: 'Instead of "members get guaranteed returns from trading fees", write "members may receive a share of trading fees. The amount can change, and payments can stop."'
 
   risk-free:
     replacement: ""
     note: "Say what the risk is rather than claiming there is none."
+    example: 'Instead of "holding the token is risk-free", write "the token can lose some or all of its value."'
 
   revenue share:
     replacement: ""
     note: "Superseded. Check the current distribution wording and rewrite the sentence."
+    example: 'Instead of "holders join our revenue share program", describe what holders receive in the current approved wording, such as "holders can take part in the distribution set out in the white paper."'
 
   # House style. Cheap to enforce, and it keeps the tone consistent
   # across writers who have never met.
@@ -57,6 +60,7 @@ terms:
   click here:
     replacement: ""
     note: "Name the destination so the link reads on its own."
+    example: 'Instead of "To read the white paper, click here", write "Read the white paper" and put the link on those words.'
 
   # Match the exact casing only.
   Github:
@@ -73,3 +77,4 @@ terms:
   very:
     replacement: ""
     note: "Cut the intensifier or pick a stronger word."
+    example: 'Instead of "a very important update", write "an important update" or "an urgent update".'

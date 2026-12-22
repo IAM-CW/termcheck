@@ -170,6 +170,7 @@ terms:
 | `case_sensitive` | `false` | Only match the exact casing you wrote |
 | `preserve_case` | `true` | Carry the casing of the text found over to the replacement, so `UTILIZE` becomes `USE` |
 | `note` | none | A line of guidance printed under the violation |
+| `example` | none | A sentence before and after the fix, shown under the note. Most useful when `replacement` is empty and the writer has to rebuild the sentence |
 | `source` | none | Where the rule comes from, such as `MiCA Article 6(4)`. Shown with the catch |
 | `link` | none | A web address for the source. The page links the source to it |
 | `label` | the term | How the page shows a regex term in its rule list, so people see `crypto` and not the pattern |

@@ -46,7 +46,7 @@
 
   /*
    * Turn one entry into a term. An entry is "banned: replacement",
-   * "banned: { replacement, match, case_sensitive, preserve_case, note }",
+   * "banned: { replacement, match, case_sensitive, preserve_case, note, example }",
    * or, in list form, "{ term, replacement, ... }".
    */
   function makeTerm(raw, defaults) {
@@ -72,6 +72,7 @@
     var caseSensitive = pick(raw.case_sensitive, defaults.case_sensitive, false);
     var preserveCase = pick(raw.preserve_case, defaults.preserve_case, true);
     var note = raw.note ? String(raw.note) : "";
+    var example = raw.example ? String(raw.example) : "";
     var source = text(raw.source, defaults.source);
     var link = text(raw.link, defaults.link);
     var label = raw.label ? String(raw.label) : term;
@@ -89,6 +90,7 @@
       caseSensitive: caseSensitive,
       preserveCase: preserveCase,
       note: note,
+      example: example,
       source: source,
       link: link,
       label: label,
@@ -420,6 +422,7 @@
           replacement: replacementFor(hit.term, found),
           fixable: hit.term.replacement !== "",
           note: hit.term.note,
+          example: hit.term.example || "",
           source: hit.term.source,
           link: hit.term.link,
         });

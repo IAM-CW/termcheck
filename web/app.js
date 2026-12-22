@@ -340,6 +340,12 @@
 
       if (c.note) item.appendChild(el("p", "note", c.note));
       else if (!c.fixable) item.appendChild(el("p", "note", "There is no direct swap for this. Rewrite the sentence."));
+      if (c.example) {
+        var example = el("p", "example");
+        example.appendChild(el("span", "example-label", "Example"));
+        example.appendChild(document.createTextNode(c.example));
+        item.appendChild(example);
+      }
       var src = sourceLink(c.source, c.link);
       if (src) item.appendChild(src);
       list.appendChild(item);

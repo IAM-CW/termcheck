@@ -137,6 +137,8 @@ def render_text(
             )
             if violation.term.note:
                 print(f"  {' ' * width}  {style.dim(violation.term.note)}", file=stream)
+            if violation.term.example:
+                print(f"  {' ' * width}  {style.dim('Example: ' + violation.term.example)}", file=stream)
             if violation.term.source:
                 print(f"  {' ' * width}  {style.dim(violation.term.source)}", file=stream)
         for item in lacking:
@@ -181,6 +183,7 @@ def render_json(
                 "term": v.term.term,
                 "replacement": v.replacement,
                 "note": v.term.note,
+                "example": v.term.example,
                 "source": v.term.source,
                 "link": v.term.link,
                 "fixable": v.fixable,
@@ -287,7 +290,7 @@ def render_markdown(
 
     for path, found in by_file.items():
         unit = "Paragraph" if _is_docx(path) else "Line"
-        with_notes = any(v.term.note for v in found)
+        with_notes = any(v.term.note or v.term.example for v in found)
         write(f"\n### {_cell(_display_path(path, root))}\n\n")
         header = f"| {unit} | Found | Use instead |"
         divider = "| ---: | --- | --- |"
@@ -299,7 +302,10 @@ def render_markdown(
             replacement = _code(violation.replacement) or "_no replacement_"
             row = f"| {violation.line} | {_code(violation.found)} | {replacement} |"
             if with_notes:
-                row += f" {_cell(violation.term.note)} |"
+                note = violation.term.note
+                if violation.term.example:
+                    note = f"{note} Example: {violation.term.example}".strip()
+                row += f" {_cell(note)} |"
             write(f"{row}\n")
 
     if missing:

@@ -210,3 +210,21 @@ test("a regex term can carry a friendly label", () => {
   assert.equal(list[0].label, "crypto");
   assert.deepEqual(engine.check("crypto and crypto-asset", list).map((c) => c.found), ["crypto"]);
 });
+
+test("a catch carries the rule's example sentence", () => {
+  const t = terms({ terms: { "risk-free": { replacement: "", note: "Say what the risk is.", example: "Write that the token can lose its value." } } });
+  const [hit] = engine.check("It is risk-free.", t);
+  assert.equal(hit.fixable, false);
+  assert.equal(hit.example, "Write that the token can lose its value.");
+});
+
+test("every shipped rule with no replacement has an example", () => {
+  const files = ["terms.yml", "packs/mica-wording.yml", "packs/eu-ai-act.yml"];
+  for (const file of files) {
+    const loaded = engine.compileTerms(yaml.load(fs.readFileSync(path.join(ROOT, file), "utf8")));
+    assert.deepEqual(loaded.problems, []);
+    for (const term of loaded.terms) {
+      if (term.replacement === "") assert.ok(term.example, file + ": " + term.label + " has no example");
+    }
+  }
+});

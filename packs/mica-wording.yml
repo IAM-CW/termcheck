@@ -46,6 +46,7 @@ terms:
     match: regex
     replacement: ""
     note: MiCA has no stablecoin. Say asset-referenced token or e-money token, whichever this one is.
+    example: 'Instead of "our stablecoin holds its value against the euro", write "our e-money token holds its value against the euro". Use asset-referenced token instead if the token is tied to a basket of assets.'
     source: MiCA Article 3(1)(6) and (7)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
 
@@ -56,6 +57,7 @@ terms:
     match: regex
     replacement: ""
     note: Nothing about a crypto-asset's value can be promised. Remove the claim.
+    example: 'Instead of "earn guaranteed returns every month", write "holders may receive a share of fees each month. The amount can change, and payments can stop."'
     source: MiCA Article 6(4) and Article 7(1)(b)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
   '\b(?:risk[- ]free|no risk|zero risk|without any risk)\b':
@@ -63,6 +65,7 @@ terms:
     match: regex
     replacement: ""
     note: A white paper must warn that the crypto-asset may lose its value in part or in full. Remove the claim.
+    example: 'Instead of "a risk-free way to hold crypto-assets", write "a way to hold crypto-assets. Their value can fall, and you could lose all the money you put in."'
     source: MiCA Article 6(5)(a)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
   '\b(?:value|price|token|tokens|crypto-assets?|coins?) will (?:increase|rise|grow|go up|double|triple|moon)\b':
@@ -70,6 +73,7 @@ terms:
     match: regex
     replacement: ""
     note: A white paper may not make any assertion about the future value of the crypto-asset.
+    example: 'Instead of "the token''s value will increase as more people join", write what is planned, such as "the platform plans to add two new partners in 2027."'
     source: MiCA Article 6(4)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
   '\bwill (?:increase|rise|grow|go up) in (?:value|price)\b':
@@ -77,6 +81,7 @@ terms:
     match: regex
     replacement: ""
     note: A white paper may not make any assertion about the future value of the crypto-asset.
+    example: 'Instead of "the token will rise in value after launch", write a confirmed fact, such as "the token will be listed on two exchanges after launch."'
     source: MiCA Article 6(4)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
   '\b(?:to the moon|can(?:no|''|’)t lose|\d+x (?:returns?|gains?|growth|potential))\b':
@@ -84,6 +89,7 @@ terms:
     match: regex
     replacement: ""
     note: Hype about future gains is not fair, clear and not misleading. Remove the claim.
+    example: 'Instead of "10x gains are coming", write what the token does, such as "the token pays for transaction fees on the platform."'
     source: MiCA Article 6(4) and Article 7(1)(b)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
   '\bsafe (?:investment|bet|haven)\b':
@@ -91,6 +97,7 @@ terms:
     match: regex
     replacement: ""
     note: A white paper must warn that the crypto-asset may lose its value. Do not call it safe.
+    example: 'Instead of "a safe investment for your savings", write "a crypto-asset that can lose some or all of its value."'
     source: MiCA Article 6(5)(a) and Article 7(1)(b)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
   '\bunlock(?:s|ing|ed)? (?:trillions|billions|millions)\b':
@@ -98,6 +105,7 @@ terms:
     match: regex
     replacement: ""
     note: Big claims about the value a project will unlock are hype about future value. Say what the product does instead.
+    example: 'Instead of "unlocking trillions in new value", write what the product does, such as "the platform lets clinics accept payments in crypto-assets."'
     source: MiCA Article 6(4) and Article 7(1)(b)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
 
@@ -107,6 +115,7 @@ terms:
     match: regex
     replacement: ""
     note: Pressure to buy quickly is not fair, clear and not misleading. Give readers the facts and let them decide when to buy.
+    example: 'Instead of "buy early before it''s too late", write the facts, such as "the sale runs from 1 March to 31 March."'
     source: MiCA Article 6(2) and Article 7(1)(b)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
 
@@ -116,6 +125,7 @@ terms:
     match: regex
     replacement: ""
     note: White papers and marketing communications are not approved by any competent authority. A service provider is authorised under Article 59, so name the authority that authorised it.
+    example: 'Instead of "a MiCA-approved exchange", write "authorised as a crypto-asset service provider by (name of authority)."'
     source: MiCA Article 6(3), Article 7(1)(e) and Article 59
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
 
@@ -125,5 +135,6 @@ terms:
     match: regex
     replacement: ""
     note: Issuers of asset-referenced tokens and e-money tokens may not grant interest, and nor may service providers on those tokens. Check which kind of token this is.
+    example: 'Instead of "earn 5% APY on your e-money tokens", write "e-money tokens held in your account do not earn interest." For any other token, say exactly what holders receive and what it depends on.'
     source: MiCA Articles 40 and 50
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj

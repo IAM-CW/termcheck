@@ -55,6 +55,7 @@ class Term:
     regex: re.Pattern[str] = None  # type: ignore[assignment]
     source: str = ""
     link: str = ""
+    example: str = ""
 
     def finditer(self, text: str) -> Iterator[re.Match[str]]:
         return self.regex.finditer(text)
@@ -165,6 +166,7 @@ def _as_term(raw: Any, defaults: dict[str, Any]) -> Term:
         regex=_compile(term, match, case_sensitive),
         source=str(raw.get("source", defaults.get("source", "")) or ""),
         link=str(raw.get("link", defaults.get("link", "")) or ""),
+        example=str(raw.get("example", "") or ""),
     )
 
 

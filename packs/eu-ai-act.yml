@@ -58,6 +58,7 @@ terms:
     match: regex
     replacement: ""
     note: The Act calls an organisation or person using an AI system under its authority a deployer. Keep user for the people who use your product.
+    example: 'Instead of "users of the AI system must check each result", write "deployers must check each result" or "the hospital staff using the system must check each result."'
     source: EU AI Act Article 3(4)
     link: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3
   '\bhuman[- ]in[- ]the[- ]loop\b':
@@ -65,6 +66,7 @@ terms:
     match: regex
     replacement: ""
     note: The Act's term is human oversight. Say what the person can do, such as monitor, override or stop the system.
+    example: 'Instead of "a human in the loop reviews outputs", write "a trained nurse reviews each alert and can override or dismiss it."'
     source: EU AI Act Article 14
 
   # Claims the Act does not support.
@@ -73,16 +75,19 @@ terms:
     match: regex
     replacement: ""
     note: No AI system is free of bias or errors. Providers of high-risk systems examine data for possible biases and declare accuracy levels instead.
+    example: 'Instead of "our model is unbiased and 100% accurate", write "the model was accurate in (X%) of test cases. It was less accurate for (group), and the instructions for use explain this."'
     source: EU AI Act Articles 10 and 15
   '\b(?:EU )?AI Act[- ](?:certified|approved)\b|\b(?:certified|approved) (?:under|by) the (?:EU )?AI Act\b|\bEU[- ]approved\b|\bapproved by the (?:EU|European Commission)\b':
     label: "AI Act certified, EU-approved"
     match: regex
     replacement: ""
     note: The EU does not approve AI systems. High-risk systems go through a conformity assessment and carry CE marking, so say which assessment was done.
+    example: 'Instead of "EU-approved AI", write "this system passed a conformity assessment and carries CE marking."'
     source: EU AI Act Articles 43 and 48
   '\bfully compliant with the (?:EU )?AI Act\b|\b(?:EU )?AI Act[- ]compliant\b':
     label: "fully compliant with the AI Act"
     match: regex
     replacement: ""
     note: Say which obligations you meet. They depend on your role, provider or deployer, and on the system's risk level.
+    example: 'Instead of "fully compliant with the AI Act", write what you do, such as "as the deployer of a high-risk AI system, we assign trained staff to oversee it and keep its logs for at least six months."'
     source: EU AI Act
