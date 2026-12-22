@@ -93,6 +93,22 @@ terms:
     note: A white paper must warn that the crypto-asset may lose its value. Do not call it safe.
     source: MiCA Article 6(5)(a) and Article 7(1)(b)
     link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+  '\bunlock(?:s|ing|ed)? (?:trillions|billions|millions)\b':
+    label: "unlocking trillions"
+    match: regex
+    replacement: ""
+    note: Big claims about the value a project will unlock are hype about future value. Say what the product does instead.
+    source: MiCA Article 6(4) and Article 7(1)(b)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
+
+  # Pressure to buy quickly.
+  '\b(?:buy(?:ing)? (?:early|now)|get in early|before it(?:''|’)?s too late|don(?:''|’)?t miss out|last chance|act now|limited time only)\b':
+    label: "buy early, don't miss out"
+    match: regex
+    replacement: ""
+    note: Pressure to buy quickly is not fair, clear and not misleading. Give readers the facts and let them decide when to buy.
+    source: MiCA Article 6(2) and Article 7(1)(b)
+    link: https://eur-lex.europa.eu/eli/reg/2023/1114/oj
 
   # Approval claims. Authorities do not approve white papers or marketing.
   '\b(?:MiCA|ESMA)[- ](?:approved|certified)\b|\bapproved by (?:the )?(?:ESMA|regulators?|(?:a |the )?competent authority)\b':
